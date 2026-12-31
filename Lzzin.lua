@@ -1,225 +1,126 @@
--- Lzzin/Eb do delta — versão corrigida e compacta
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UIS = game:GetService("UserInputService")
-local Tween = game:GetService("TweenService")
-local LP = Players.LocalPlayer
-
-local S = {
-    headInd=false, torsoInd=false, target="Head",
-    fovVis=true, fovSize=3.0, fovThick=1.5,
-    fovCol=Color3.fromRGB(255,255,255), fovTrans=0,
-    espOn=false, espName=true, espHp=true, espDist=true, espBox=true,
-    espCol=Color3.fromRGB(0,170,255), infJump=false
-}
-local espData = {}  -- declarado ANTES de qualquer uso
-
-local T = {
-    bg=Color3.fromRGB(14,16,22), bg2=Color3.fromRGB(20,23,32),
-    card=Color3.fromRGB(26,30,42), card2=Color3.fromRGB(32,37,52),
-    acc=Color3.fromRGB(0,170,255), acc2=Color3.fromRGB(0,120,210),
-    txt=Color3.fromRGB(235,240,250), dim=Color3.fromRGB(140,150,170),
-    grn=Color3.fromRGB(40,200,120), red=Color3.fromRGB(220,70,70)
-}
-
-local function crn(p,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r or 10); c.Parent=p; return c end
-local function str(p,c,t,tr) local s=Instance.new("UIStroke"); s.Color=c or T.acc; s.Thickness=t or 1; s.Transparency=tr or 0; s.Parent=p; return s end
-local function gp() local ok,h=pcall(function() return gethui() end); if ok and h then return h end; local ok2,c=pcall(function() return game:GetService("CoreGui") end); if ok2 and c then return c end; return LP:WaitForChild("PlayerGui") end
-
-local SG = Instance.new("ScreenGui")
-SG.Name="LzzinEbDelta"; SG.ResetOnSpawn=false; SG.IgnoreGuiInset=true; SG.DisplayOrder=999
-SG.Parent=gp()
-
-local W,H,HH = 320,390,42
-local Main = Instance.new("Frame")
-Main.Size=UDim2.new(0,W,0,H); Main.Position=UDim2.new(0.5,-W/2,0.5,-H/2)
-Main.BackgroundColor3=T.bg; Main.BorderSizePixel=0; Main.ClipsDescendants=true; Main.Parent=SG
-crn(Main,16); str(Main,Color3.fromRGB(45,55,80),1,0.4)
-
-local Header = Instance.new("Frame")
-Header.Size=UDim2.new(1,0,0,HH); Header.BackgroundColor3=T.bg2; Header.BorderSizePixel=0; Header.Parent=Main
-crn(Header,16)
-
-local Logo=Instance.new("Frame"); Logo.Size=UDim2.new(0,24,0,24); Logo.Position=UDim2.new(0,12,0.5,-12); Logo.BackgroundColor3=T.acc; Logo.BorderSizePixel=0; Logo.Parent=Header; crn(Logo,6)
-local LogoT=Instance.new("TextLabel"); LogoT.Size=UDim2.new(1,0,1,0); LogoT.BackgroundTransparency=1; LogoT.Text="L"; LogoT.TextColor3=Color3.new(0,0,0); LogoT.Font=Enum.Font.GothamBlack; LogoT.TextSize=13; LogoT.Parent=Logo
-
-local Title=Instance.new("TextLabel"); Title.Size=UDim2.new(0,170,1,0); Title.Position=UDim2.new(0,44,0,0); Title.BackgroundTransparency=1; Title.Text="Lzzin/Eb do delta"; Title.TextColor3=T.txt; Title.Font=Enum.Font.GothamBold; Title.TextSize=13; Title.TextXAlignment=Enum.TextXAlignment.Left; Title.Parent=Header
-
-local MinBtn=Instance.new("TextButton"); MinBtn.Size=UDim2.new(0,26,0,26); MinBtn.Position=UDim2.new(1,-66,0.5,-13); MinBtn.BackgroundColor3=T.card; MinBtn.BorderSizePixel=0; MinBtn.Text="−"; MinBtn.TextColor3=T.txt; MinBtn.Font=Enum.Font.GothamBold; MinBtn.TextSize=16; MinBtn.Parent=Header; crn(MinBtn,7)
-
-local CloseBtn=Instance.new("TextButton"); CloseBtn.Size=UDim2.new(0,26,0,26); CloseBtn.Position=UDim2.new(1,-34,0.5,-13); CloseBtn.BackgroundColor3=T.card; CloseBtn.BorderSizePixel=0; CloseBtn.Text="×"; CloseBtn.TextColor3=T.red; CloseBtn.Font=Enum.Font.GothamBold; CloseBtn.TextSize=16; CloseBtn.Parent=Header; crn(CloseBtn,7)
-
-local Pill=Instance.new("TextButton"); Pill.Size=UDim2.new(0,54,0,32); Pill.Position=UDim2.new(0,16,0.5,-16); Pill.BackgroundColor3=T.bg2; Pill.BorderSizePixel=0; Pill.Text="Lz"; Pill.TextColor3=T.acc; Pill.Font=Enum.Font.GothamBlack; Pill.TextSize=13; Pill.Visible=false; Pill.Parent=SG; crn(Pill,16); str(Pill,T.acc,1.2,0.3)
-
--- arrastar janela
-do
-    local d,s,o=false,nil,nil
-    Header.InputBegan:Connect(function(i)
-        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
-            local p=i.Position; local ma,ms=MinBtn.AbsolutePosition,MinBtn.AbsoluteSize; local ca,cs=CloseBtn.AbsolutePosition,CloseBtn.AbsoluteSize
-            local onM=p.X>=ma.X and p.X<=ma.X+ms.X and p.Y>=ma.Y and p.Y<=ma.Y+ms.Y
-            local onC=p.X>=ca.X and p.X<=ca.X+cs.X and p.Y>=ca.Y and p.Y<=ca.Y+cs.Y
-            if not onM and not onC then d=true; s=i.Position; o=Main.Position; i.Changed:Connect(function() if i.UserInputState==Enum.UserInputState.End then d=false end end) end
-        end
-    end)
-    UIS.InputChanged:Connect(function(i) if d and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then local dd=i.Position-s; Main.Position=UDim2.new(o.X.Scale,o.X.Offset+dd.X,o.Y.Scale,o.Y.Offset+dd.Y) end end)
+local P=game:GetService("Players")
+local R=game:GetService("RunService")
+local U=game:GetService("UserInputService")
+local T=game:GetService("TweenService")
+local LP=P.LocalPlayer
+local S={aim=false,auto=false,fovChk=true,sm=0.3,tgt="Head",hInd=false,tInd=false,wb=false,fv=true,fs=3,ft=1.5,ftr=0,fc=Color3.new(1,1,1),esp=false,eN=true,eH=true,eD=true,eB=true,eC=Color3.fromRGB(0,170,255),ij=false}
+local ED,ID={},{}
+local C={bg=Color3.fromRGB(14,16,22),bg2=Color3.fromRGB(20,23,32),cd=Color3.fromRGB(26,30,42),cd2=Color3.fromRGB(32,37,52),ac=Color3.fromRGB(0,170,255),ac2=Color3.fromRGB(0,120,210),tx=Color3.fromRGB(235,240,250),dm=Color3.fromRGB(140,150,170),gr=Color3.fromRGB(40,200,120),rd=Color3.fromRGB(220,70,70)}
+local function cr(p,r)local c=Instance.new("UICorner")c.CornerRadius=UDim.new(0,r or 10)c.Parent=p return c end
+local function st(p,c,t,tr)local s=Instance.new("UIStroke")s.Color=c or C.ac s.Thickness=t or 1 s.Transparency=tr or 0 s.Parent=p return s end
+local function gp()local ok,h=pcall(function()return gethui()end)if ok and h then return h end local ok2,c=pcall(function()return game:GetService("CoreGui")end)if ok2 and c then return c end return LP:WaitForChild("PlayerGui")end
+local SG=Instance.new("ScreenGui")SG.Name="LzzinEbDelta"SG.ResetOnSpawn=false SG.IgnoreGuiInset=true SG.DisplayOrder=999 SG.Parent=gp()
+local W,H,HH=320,380,40
+local Main=Instance.new("Frame")Main.Size=UDim2.new(0,W,0,H)Main.Position=UDim2.new(.5,-W/2,.5,-H/2)Main.BackgroundColor3=C.bg Main.BorderSizePixel=0 Main.ClipsDescendants=true Main.Parent=SG cr(Main,16)st(Main,Color3.fromRGB(45,55,80),1,.4)
+local Hd=Instance.new("Frame")Hd.Size=UDim2.new(1,0,0,HH)Hd.BackgroundColor3=C.bg2 Hd.BorderSizePixel=0 Hd.Parent=Main cr(Hd,16)
+local Lg=Instance.new("Frame")Lg.Size=UDim2.new(0,22,0,22)Lg.Position=UDim2.new(0,12,.5,-11)Lg.BackgroundColor3=C.ac Lg.BorderSizePixel=0 Lg.Parent=Hd cr(Lg,6)
+local Lt=Instance.new("TextLabel")Lt.Size=UDim2.new(1,0,1,0)Lt.BackgroundTransparency=1 Lt.Text="L"Lt.TextColor3=Color3.new(0,0,0)Lt.Font=Enum.Font.GothamBlack Lt.TextSize=12 Lt.Parent=Lg
+local Ttl=Instance.new("TextLabel")Ttl.Size=UDim2.new(0,170,1,0)Ttl.Position=UDim2.new(0,42,0,0)Ttl.BackgroundTransparency=1 Ttl.Text="Lzzin/Eb do delta"Ttl.TextColor3=C.tx Ttl.Font=Enum.Font.GothamBold Ttl.TextSize=12 Ttl.TextXAlignment=Enum.TextXAlignment.Left Ttl.Parent=Hd
+local Mn=Instance.new("TextButton")Mn.Size=UDim2.new(0,26,0,26)Mn.Position=UDim2.new(1,-64,.5,-13)Mn.BackgroundColor3=C.cd Mn.BorderSizePixel=0 Mn.Text="−"Mn.TextColor3=C.tx Mn.Font=Enum.Font.GothamBold Mn.TextSize=16 Mn.Parent=Hd cr(Mn,7)
+local Cl=Instance.new("TextButton")Cl.Size=UDim2.new(0,26,0,26)Cl.Position=UDim2.new(1,-34,.5,-13)Cl.BackgroundColor3=C.cd Cl.BorderSizePixel=0 Cl.Text="×"Cl.TextColor3=C.rd Cl.Font=Enum.Font.GothamBold Cl.TextSize=16 Cl.Parent=Hd cr(Cl,7)
+local Pl=Instance.new("TextButton")Pl.Size=UDim2.new(0,50,0,30)Pl.Position=UDim2.new(0,14,.5,-15)Pl.BackgroundColor3=C.bg2 Pl.BorderSizePixel=0 Pl.Text="Lz"Pl.TextColor3=C.ac Pl.Font=Enum.Font.GothamBlack Pl.TextSize=12 Pl.Visible=false Pl.Parent=SG cr(Pl,15)st(Pl,C.ac,1.2,.3)
+local function drg(o,h,isMain)local d,s,p0=false,nil,nil h.InputBegan:Connect(function(i)if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then if isMain then local x=i.Position local ma,ms=Mn.AbsolutePosition,Mn.AbsoluteSize local ca,cs=Cl.AbsolutePosition,Cl.AbsoluteSize if(x.X>=ma.X and x.X<=ma.X+ms.X and x.Y>=ma.Y and x.Y<=ma.Y+ms.Y)or(x.X>=ca.X and x.X<=ca.X+cs.X and x.Y>=ca.Y and x.Y<=ca.Y+cs.Y)then return end end d=true s=i.Position p0=o.Position i.Changed:Connect(function()if i.UserInputState==Enum.UserInputState.End then d=false end end)end end)U.InputChanged:Connect(function(i)if d and(i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement)then local dd=i.Position-s o.Position=UDim2.new(p0.X.Scale,p0.X.Offset+dd.X,p0.Y.Scale,p0.Y.Offset+dd.Y)end end)end
+drg(Main,Hd,true)drg(Pl,Pl,false)
+local Sd=Instance.new("Frame")Sd.Size=UDim2.new(0,78,1,-HH-12)Sd.Position=UDim2.new(0,10,0,HH+6)Sd.BackgroundColor3=C.bg2 Sd.BorderSizePixel=0 Sd.Parent=Main cr(Sd,12)
+local Ct=Instance.new("Frame")Ct.Size=UDim2.new(1,-98,1,-HH-12)Ct.Position=UDim2.new(0,88,0,HH+6)Ct.BackgroundColor3=C.cd Ct.BorderSizePixel=0 Ct.ClipsDescendants=true Ct.Parent=Main cr(Ct,12)
+local Pt=Instance.new("TextLabel")Pt.Size=UDim2.new(1,-24,0,24)Pt.Position=UDim2.new(0,12,0,8)Pt.BackgroundTransparency=1 Pt.Text="AIM"Pt.TextColor3=C.tx Pt.Font=Enum.Font.GothamBold Pt.TextSize=13 Pt.TextXAlignment=Enum.TextXAlignment.Left Pt.Parent=Ct
+local sb,pg,cp={},{},nil
+local function sw(n)if cp==n then return end for _,v in pairs(pg)do v.Visible=false end if pg[n]then pg[n].Visible=true end for k,b in pairs(sb)do if k==n then b.BackgroundColor3=C.cd2 b.TextColor3=C.ac st(b,C.ac,1,.5)else b.BackgroundColor3=C.bg2 b.TextColor3=C.dm st(b,Color3.fromRGB(40,46,62),1,.7)end end Pt.Text=n cp=n end
+local function mksd(n,l,o)local b=Instance.new("TextButton")b.Size=UDim2.new(1,-14,0,32)b.Position=UDim2.new(0,7,0,7+(o-1)*38)b.BackgroundColor3=C.bg2 b.BorderSizePixel=0 b.Text=l b.TextColor3=C.dm b.Font=Enum.Font.GothamBold b.TextSize=10 b.Parent=Sd cr(b,8)st(b,Color3.fromRGB(40,46,62),1,.7)sb[n]=b
+local sc=Instance.new("ScrollingFrame")sc.Size=UDim2.new(1,-16,1,-42)sc.Position=UDim2.new(0,8,0,34)sc.BackgroundTransparency=1 sc.BorderSizePixel=0 sc.ScrollBarThickness=3 sc.ScrollBarImageColor3=C.ac sc.CanvasSize=UDim2.new(0,0,0,0)sc.AutomaticCanvasSize=Enum.AutomaticSize.Y sc.ScrollingEnabled=true sc.ScrollingDirection=Enum.ScrollingDirection.Y sc.Active=true sc.ElasticBehavior=Enum.ElasticBehavior.Never sc.Visible=false sc.Parent=Ct
+local ll=Instance.new("UIListLayout")ll.Padding=UDim.new(0,6)ll.SortOrder=Enum.SortOrder.LayoutOrder ll.Parent=sc local pd=Instance.new("UIPadding")pd.PaddingBottom=UDim.new(0,10)pd.Parent=sc pg[n]=sc b.MouseButton1Click:Connect(function()sw(n)end)return sc end
+local AP=mksd("Aim","AIM",1)local EP=mksd("ESP","ESP",2)local MP=mksd("Mov","MOV",3)local VP=mksd("Visual","VISUAL",4)
+local function card(par,l,h,btn)local c=Instance.new(btn and "TextButton" or "Frame")c.Size=UDim2.new(1,-4,0,h or 36)c.BackgroundColor3=C.cd2 c.BorderSizePixel=0 c.Text=""c.AutoButtonColor=false c.Parent=par cr(c,10)
+local lb=Instance.new("TextLabel")lb.Size=UDim2.new(1,-76,1,0)lb.Position=UDim2.new(0,10,0,0)lb.BackgroundTransparency=1 lb.Text=l lb.TextColor3=C.tx lb.Font=Enum.Font.Gotham lb.TextSize=10 lb.TextXAlignment=Enum.TextXAlignment.Left lb.Parent=c return c end
+local function tog(par,l,init,cb)local c=card(par,l,36,true)local v=init
+local tr=Instance.new("Frame")tr.Size=UDim2.new(0,40,0,20)tr.Position=UDim2.new(1,-50,.5,-10)tr.BackgroundColor3=v and C.gr or Color3.fromRGB(60,66,84)tr.BorderSizePixel=0 tr.Parent=c cr(tr,10)
+local k=Instance.new("Frame")k.Size=UDim2.new(0,14,0,14)k.Position=v and UDim2.new(1,-16,.5,-7)or UDim2.new(0,3,.5,-7)k.BackgroundColor3=Color3.new(1,1,1)k.BorderSizePixel=0 k.Parent=tr cr(k,7)
+local sl=Instance.new("TextLabel")sl.Size=UDim2.new(0,32,0,14)sl.Position=UDim2.new(1,-86,.5,-7)sl.BackgroundTransparency=1 sl.Text=v and "ON"or"OFF"sl.TextColor3=v and C.gr or C.dm sl.Font=Enum.Font.GothamBold sl.TextSize=8 sl.Parent=c
+c.MouseButton1Click:Connect(function()v=not v tr.BackgroundColor3=v and C.gr or Color3.fromRGB(60,66,84)sl.Text=v and "ON"or"OFF"sl.TextColor3=v and C.gr or C.dm T:Create(k,TweenInfo.new(.15),{Position=v and UDim2.new(1,-16,.5,-7)or UDim2.new(0,3,.5,-7)}):Play()if cb then cb(v)end end)return c end
+local function sld(par,l,mn,mx,sp,init,cb)
+local c=card(par,l,46,false)
+local vl=Instance.new("TextLabel")vl.Size=UDim2.new(0,42,0,14)vl.Position=UDim2.new(1,-50,0,4)vl.BackgroundTransparency=1 vl.Text=string.format("%.1f",init)vl.TextColor3=C.ac vl.Font=Enum.Font.GothamBold vl.TextSize=9 vl.TextXAlignment=Enum.TextXAlignment.Right vl.Parent=c
+local tr=Instance.new("Frame")tr.Size=UDim2.new(1,-20,0,5)tr.Position=UDim2.new(0,10,0,30)tr.BackgroundColor3=Color3.fromRGB(50,56,74)tr.BorderSizePixel=0 tr.Parent=c cr(tr,3)
+local f=Instance.new("Frame")f.Size=UDim2.new((init-mn)/(mx-mn),0,1,0)f.BackgroundColor3=C.ac f.BorderSizePixel=0 f.Parent=tr cr(f,3)
+local hd=Instance.new("Frame")hd.Size=UDim2.new(0,12,0,12)hd.Position=UDim2.new((init-mn)/(mx-mn),-6,.5,-6)hd.BackgroundColor3=Color3.new(1,1,1)hd.BorderSizePixel=0 hd.Parent=tr cr(hd,6)
+local cv,dr=init,false
+local function up(i)local a=tr.AbsolutePosition local sz=tr.AbsoluteSize local rx=math.clamp((i.Position.X-a.X)/sz.X,0,1)local st=math.clamp(math.floor((mn+rx*(mx-mn))/sp+.5)*sp,mn,mx)st=math.floor(st*10+.5)/10 if st~=cv then cv=st local pc=(st-mn)/(mx-mn)f.Size=UDim2.new(pc,0,1,0)hd.Position=UDim2.new(pc,-6,.5,-6)vl.Text=string.format("%.1f",st)if cb then cb(st)end end end
+tr.InputBegan:Connect(function(i)if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dr=true up(i)end end)
+U.InputChanged:Connect(function(i)if dr and(i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement)then up(i)end end)
+U.InputEnded:Connect(function(i)if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dr=false end end)return c end
+local function col(par,l,cols,idx0,cb)
+local c=card(par,l,36,false)local idx=idx0 or 1
+local b=Instance.new("TextButton")b.Size=UDim2.new(0,62,0,20)b.Position=UDim2.new(1,-72,.5,-10)b.BackgroundColor3=cols[idx].color b.BorderSizePixel=0 b.Text=cols[idx].name b.TextColor3=Color3.new(0,0,0)b.Font=Enum.Font.GothamBold b.TextSize=8 b.Parent=c cr(b,10)
+b.MouseButton1Click:Connect(function()idx=idx%#cols+1 b.BackgroundColor3=cols[idx].color b.Text=cols[idx].name if cb then cb(cols[idx].color)end end)return c end
+tog(AP,"Aimbot ON/OFF",false,function(v)S.aim=v end)
+tog(AP,"Auto Fire",false,function(v)S.auto=v end)
+tog(AP,"Verificar FOV",true,function(v)S.fovChk=v end)
+tog(AP,"Atravessar Paredes (Wallbang)",false,function(v)S.wb=v end)
+sld(AP,"Suavidade Mira",0.1,0.9,0.1,0.3,function(v)S.sm=v end)
+local ac=card(AP,"Parte Alvo",36,false)
+local ab=Instance.new("TextButton")ab.Size=UDim2.new(0,62,0,20)ab.Position=UDim2.new(1,-72,.5,-10)ab.BackgroundColor3=C.ac2 ab.BorderSizePixel=0 ab.Text="CABEÇA"ab.TextColor3=Color3.new(1,1,1)ab.Font=Enum.Font.GothamBold ab.TextSize=8 ab.Parent=ac cr(ab,10)
+ab.MouseButton1Click:Connect(function()if S.tgt=="Head"then S.tgt="Torso"ab.Text="TRONCO"else S.tgt="Head"ab.Text="CABEÇA"end end)
+tog(AP,"Indicador na Cabeça",false,function(v)S.hInd=v end)
+tog(AP,"Indicador no Tronco",false,function(v)S.tInd=v end)
+tog(AP,"Círculo FOV Visível",true,function(v)S.fv=v end)
+sld(AP,"Tamanho FOV",1,10,0.1,3,function(v)S.fs=v end)
+sld(AP,"Espessura FOV",1,5,0.5,1.5,function(v)S.ft=v end)
+tog(EP,"ESP ON/OFF",false,function(v)S.esp=v end)
+tog(EP,"Mostrar Nome",true,function(v)S.eN=v end)
+tog(EP,"Mostrar Vida",true,function(v)S.eH=v end)
+tog(EP,"Mostrar Distância",true,function(v)S.eD=v end)
+tog(EP,"Mostrar Caixa",true,function(v)S.eB=v end)
+col(EP,"Cor do ESP",{{name="Azul",color=Color3.fromRGB(0,170,255)},{name="Verde",color=Color3.fromRGB(0,255,100)},{name="Vermelho",color=Color3.fromRGB(255,60,60)},{name="Amarelo",color=Color3.fromRGB(255,220,0)},{name="Roxo",color=Color3.fromRGB(180,80,255)}},1,function(c)S.eC=c end)
+tog(MP,"Infinite Jump",false,function(v)S.ij=v end)
+local pc=card(MP,"Pânico (Desliga Tudo)",36,false)
+local pb=Instance.new("TextButton")pb.Size=UDim2.new(0,52,0,20)pb.Position=UDim2.new(1,-62,.5,-10)pb.BackgroundColor3=C.rd pb.BorderSizePixel=0 pb.Text="OFF"pb.TextColor3=Color3.new(1,1,1)pb.Font=Enum.Font.GothamBold pb.TextSize=8 pb.Parent=pc cr(pb,10)
+pb.MouseButton1Click:Connect(function()S.aim=false S.auto=false S.wb=false S.esp=false S.hInd=false S.tInd=false S.ij=false S.fv=false for p,d in pairs(ED)do if d.bb then d.bb:Destroy()end if d.box then d.box:Destroy()end ED[p]=nil end for p,d in pairs(ID)do if d.h then d.h:Destroy()end if d.t then d.t:Destroy()end ID[p]=nil end pb.Text="OK!"task.wait(.6)pb.Text="OFF"end)
+tog(VP,"Círculo FOV Visível",true,function(v)S.fv=v end)
+sld(VP,"Tamanho",1,10,0.1,3,function(v)S.fs=v end)
+sld(VP,"Espessura",1,5,0.5,1.5,function(v)S.ft=v end)
+sld(VP,"Transparência",0,0.9,0.1,0,function(v)S.ftr=v end)
+col(VP,"Cor do FOV",{{name="Branco",color=Color3.new(1,1,1)},{name="Azul",color=Color3.fromRGB(0,170,255)},{name="Verde",color=Color3.fromRGB(0,255,100)},{name="Vermelho",color=Color3.fromRGB(255,60,60)},{name="Amarelo",color=Color3.fromRGB(255,220,0)}},1,function(c)S.fc=c end)
+local mn=false
+local function smin(v)mn=v if v then Sd.Visible=false Ct.Visible=false Main.Size=UDim2.new(0,W,0,HH)Pl.Visible=true Mn.Text="+"else Main.Size=UDim2.new(0,W,0,H)Sd.Visible=true Ct.Visible=true Pl.Visible=false Mn.Text="−"end end
+Mn.MouseButton1Click:Connect(function()smin(not mn)end)
+Pl.MouseButton1Click:Connect(function()if mn then smin(false)end end)
+Cl.MouseButton1Click:Connect(function()S.aim=false S.esp=false S.wb=false for p,d in pairs(ED)do if d.bb then d.bb:Destroy()end if d.box then d.box:Destroy()end end for p,d in pairs(ID)do if d.h then d.h:Destroy()end if d.t then d.t:Destroy()end end SG:Destroy()end)
+local Fv=Instance.new("Frame")Fv.AnchorPoint=Vector2.new(.5,.5)Fv.Size=UDim2.new(0,100,0,100)Fv.Position=UDim2.new(.5,0,.5,0)Fv.BackgroundTransparency=1 Fv.BorderSizePixel=0 Fv.Parent=SG cr(Fv,9999)
+local Fs=Instance.new("UIStroke")Fs.Color=S.fc Fs.Thickness=S.ft Fs.Transparency=S.ftr Fs.Parent=Fv
+R.RenderStepped:Connect(function()if not Fv or not Fv.Parent then return end local sz=S.fs*100 Fv.Size=UDim2.new(0,sz,0,sz)Fv.Visible=S.fv Fs.Color=S.fc Fs.Thickness=S.ft Fs.Transparency=S.ftr end)
+U.JumpRequest:Connect(function()if S.ij then local ch=LP.Character if ch then local h=ch:FindFirstChildOfClass("Humanoid")if h then h:ChangeState(Enum.HumanoidStateType.Jumping)end end end end)
+local function isChar(part)if not part then return false end local m=part:FindFirstAncestorOfClass("Model")if not m then return false end if m:FindFirstChildOfClass("Humanoid")then return true end local n=part.Name return n=="Head"or n=="Torso"or n=="UpperTorso"or n=="HumanoidRootPart"end
+if hookfunction then
+local ok1,o1=pcall(function()return workspace.Raycast end)
+if ok1 and o1 then pcall(function()hookfunction(o1,function(self,org,dir,pr)
+local r=o1(self,org,dir,pr)if not S.wb or not r then return r end
+local co,cd,cnt=org,dir,0 local p=pr or RaycastParams.new()local ft=(Enum.RaycastFilterType.Exclude or Enum.RaycastFilterType.Blacklist)
+while r and not isChar(r.Instance)and cnt<15 do cnt=cnt+1 local ig={}for _,v in ipairs(p.FilterDescendantsInstances)do table.insert(ig,v)end table.insert(ig,r.Instance)p.FilterDescendantsInstances=ig p.FilterType=ft co=r.Position cd=cd-cd.Unit*r.Distance if cd.Magnitude<=.1 then break end r=o1(self,co,cd,p)end return r end)end)end
+local ok2,o2=pcall(function()return workspace.FindPartOnRayWithIgnoreList end)
+if ok2 and o2 then pcall(function()hookfunction(o2,function(self,ray,ign,ter)
+local pt,pos,nm,mt=o2(self,ray,ign,ter)if not S.wb or not pt then return pt,pos,nm,mt end
+local ls={}for _,v in ipairs(ign)do table.insert(ls,v)end local cnt=0 local cr2=ray
+while pt and not isChar(pt)and cnt<15 do cnt=cnt+1 table.insert(ls,pt)local d=(pos-cr2.Origin).Magnitude local nd=cr2.Direction-cr2.Direction.Unit*d if nd.Magnitude<=.1 then break end cr2=Ray.new(pos,nd)pt,pos,nm,mt=o2(self,cr2,ls,ter)end return pt,pos,nm,mt end)end)end
 end
-
--- arrastar pill
-do
-    local d,s,o=false,nil,nil
-    Pill.InputBegan:Connect(function(i)
-        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then d=true; s=i.Position; o=Pill.Position; i.Changed:Connect(function() if i.UserInputState==Enum.UserInputState.End then d=false end end) end
-    end)
-    UIS.InputChanged:Connect(function(i) if d and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then local dd=i.Position-s; Pill.Position=UDim2.new(o.X.Scale,o.X.Offset+dd.X,o.Y.Scale,o.Y.Offset+dd.Y) end end)
-end
-
-local Side=Instance.new("Frame"); Side.Size=UDim2.new(0,78,1,-HH-12); Side.Position=UDim2.new(0,10,0,HH+6); Side.BackgroundColor3=T.bg2; Side.BorderSizePixel=0; Side.Parent=Main; crn(Side,12)
-local Content=Instance.new("Frame"); Content.Size=UDim2.new(1,-98,1,-HH-12); Content.Position=UDim2.new(0,88,0,HH+6); Content.BackgroundColor3=T.card; Content.BorderSizePixel=0; Content.ClipsDescendants=true; Content.Parent=Main; crn(Content,12)
-
-local PageTitle=Instance.new("TextLabel"); PageTitle.Size=UDim2.new(1,-24,0,26); PageTitle.Position=UDim2.new(0,12,0,8); PageTitle.BackgroundTransparency=1; PageTitle.Text="AIM"; PageTitle.TextColor3=T.txt; PageTitle.Font=Enum.Font.GothamBold; PageTitle.TextSize=13; PageTitle.TextXAlignment=Enum.TextXAlignment.Left; PageTitle.Parent=Content
-
-local sideBtns, pages, cur = {}, {}, nil
-local function switchPage(name)
-    if cur==name then return end
-    for _,p in pairs(pages) do p.Visible=false end
-    if pages[name] then pages[name].Visible=true end
-    for n,b in pairs(sideBtns) do
-        if n==name then b.BackgroundColor3=T.card2; b.TextColor3=T.acc; str(b,T.acc,1,0.5)
-        else b.BackgroundColor3=T.bg2; b.TextColor3=T.dim; str(b,Color3.fromRGB(40,46,62),1,0.7) end
-    end
-    PageTitle.Text=name; cur=name
-end
-local function mkSide(name,label,order)
-    local b=Instance.new("TextButton"); b.Size=UDim2.new(1,-14,0,32); b.Position=UDim2.new(0,7,0,7+(order-1)*38); b.BackgroundColor3=T.bg2; b.BorderSizePixel=0; b.Text=label; b.TextColor3=T.dim; b.Font=Enum.Font.GothamBold; b.TextSize=10; b.Parent=Side; crn(b,8); str(b,Color3.fromRGB(40,46,62),1,0.7); sideBtns[name]=b
-    local page=Instance.new("Frame"); page.Size=UDim2.new(1,-16,1,-44); page.Position=UDim2.new(0,8,0,36); page.BackgroundTransparency=1; page.Visible=false; page.Parent=Content
-    local l=Instance.new("UIListLayout"); l.Padding=UDim.new(0,8); l.SortOrder=Enum.SortOrder.LayoutOrder; l.Parent=page
-    pages[name]=page; b.MouseButton1Click:Connect(function() switchPage(name) end); return page
-end
-local AimP=mkSide("Aim","AIM",1)
-local EspP=mkSide("ESP","ESP",2)
-local MovP=mkSide("Mov","MOV",3)
-local VisP=mkSide("Visual","VISUAL",4)
-
-local function mkCard(parent,label,h)
-    local c=Instance.new("Frame"); c.Size=UDim2.new(1,-4,0,h or 46); c.BackgroundColor3=T.card2; c.BorderSizePixel=0; c.Parent=parent; crn(c,10)
-    local l=Instance.new("TextLabel"); l.Size=UDim2.new(1,-80,1,0); l.Position=UDim2.new(0,12,0,0); l.BackgroundTransparency=1; l.Text=label; l.TextColor3=T.txt; l.Font=Enum.Font.Gotham; l.TextSize=11; l.TextXAlignment=Enum.TextXAlignment.Left; l.Parent=c
-    return c
-end
-
-local function mktoggle(parent,label,init,cb)
-    local c=mkCard(parent,label,40); local st=init or false
-    local tr=Instance.new("Frame"); tr.Size=UDim2.new(0,44,0,22); tr.Position=UDim2.new(1,-56,0.5,-11); tr.BackgroundColor3=st and T.grn or Color3.fromRGB(60,66,84); tr.BorderSizePixel=0; tr.Parent=c; crn(tr,11)
-    local k=Instance.new("Frame"); k.Size=UDim2.new(0,16,0,16); k.Position=st and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,3,0.5,-8); k.BackgroundColor3=Color3.new(1,1,1); k.BorderSizePixel=0; k.Parent=tr; crn(k,8)
-    local sl=Instance.new("TextLabel"); sl.Size=UDim2.new(0,42,0,16); sl.Position=UDim2.new(1,-104,0.5,-8); sl.BackgroundTransparency=1; sl.Text=st and "ON" or "OFF"; sl.TextColor3=st and T.grn or T.dim; sl.Font=Enum.Font.GothamBold; sl.TextSize=9; sl.Parent=c
-    local function tg() st=not st; tr.BackgroundColor3=st and T.grn or Color3.fromRGB(60,66,84); sl.Text=st and "ON" or "OFF"; sl.TextColor3=st and T.grn or T.dim; Tween:Create(k,TweenInfo.new(0.15),{Position=st and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,3,0.5,-8)}):Play(); if cb then cb(st) end end
-    tr.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then tg() end end)
-    c.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then tg() end end)
-    return c
-end
-
-local function mkslider(parent,label,min,max,step,init,cb)
-    local c=mkCard(parent,label,52)
-    local vl=Instance.new("TextLabel"); vl.Size=UDim2.new(0,44,0,16); vl.Position=UDim2.new(1,-54,0,6); vl.BackgroundTransparency=1; vl.Text=string.format("%.1f",init); vl.TextColor3=T.acc; vl.Font=Enum.Font.GothamBold; vl.TextSize=10; vl.TextXAlignment=Enum.TextXAlignment.Right; vl.Parent=c
-    local tr=Instance.new("Frame"); tr.Size=UDim2.new(1,-24,0,5); tr.Position=UDim2.new(0,12,0,34); tr.BackgroundColor3=Color3.fromRGB(50,56,74); tr.BorderSizePixel=0; tr.Parent=c; crn(tr,3)
-    local f=Instance.new("Frame"); f.Size=UDim2.new((init-min)/(max-min),0,1,0); f.BackgroundColor3=T.acc; f.BorderSizePixel=0; f.Parent=tr; crn(f,3)
-    local hd=Instance.new("Frame"); hd.Size=UDim2.new(0,12,0,12); hd.Position=UDim2.new((init-min)/(max-min),-6,0.5,-6); hd.BackgroundColor3=Color3.new(1,1,1); hd.BorderSizePixel=0; hd.Parent=tr; crn(hd,6)
-    local cv=init; local dr=false
-    local function upd(i)
-        local a=tr.AbsolutePosition; local sz=tr.AbsoluteSize
-        local rx=math.clamp((i.Position.X-a.X)/sz.X,0,1)
-        local raw=min+rx*(max-min)
-        local st=math.floor(raw/step+0.5)*step; st=math.clamp(st,min,max); st=math.floor(st*10+0.5)/10
-        if st~=cv then cv=st; local pc=(st-min)/(max-min); f.Size=UDim2.new(pc,0,1,0); hd.Position=UDim2.new(pc,-6,0.5,-6); vl.Text=string.format("%.1f",st); if cb then cb(st) end end
-    end
-    tr.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dr=true; upd(i) end end)
-    UIS.InputChanged:Connect(function(i) if dr and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then upd(i) end end)
-    UIS.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dr=false end end)
-    return c
-end
-
-local function mkColor(parent,label,cols,idx0,cb)
-    local c=mkCard(parent,label,40); local idx=idx0 or 1
-    local b=Instance.new("TextButton"); b.Size=UDim2.new(0,66,0,24); b.Position=UDim2.new(1,-78,0.5,-12); b.BackgroundColor3=cols[idx].color; b.BorderSizePixel=0; b.Text=cols[idx].name; b.TextColor3=Color3.new(0,0,0); b.Font=Enum.Font.GothamBold; b.TextSize=9; b.Parent=c; crn(b,12)
-    b.MouseButton1Click:Connect(function() idx=idx%#cols+1; b.BackgroundColor3=cols[idx].color; b.Text=cols[idx].name; if cb then cb(cols[idx].color) end end)
-    return c
-end
-
--- AIM
-mktoggle(AimP,"Indicador na cabeça",false,function(v) S.headInd=v end)
-mktoggle(AimP,"Indicador no tronco",false,function(v) S.torsoInd=v end)
-do local c=mkCard(AimP,"Parte alvo",40); local b=Instance.new("TextButton"); b.Size=UDim2.new(0,66,0,24); b.Position=UDim2.new(1,-78,0.5,-12); b.BackgroundColor3=T.acc2; b.BorderSizePixel=0; b.Text="CABEÇA"; b.TextColor3=Color3.new(1,1,1); b.Font=Enum.Font.GothamBold; b.TextSize=9; b.Parent=c; crn(b,12); b.MouseButton1Click:Connect(function() if S.target=="Head" then S.target="Torso"; b.Text="TRONCO" else S.target="Head"; b.Text="CABEÇA" end end) end
-mktoggle(AimP,"Círculo FOV visível",true,function(v) S.fovVis=v end)
-mkslider(AimP,"Tamanho FOV",1.0,10.0,0.1,3.0,function(v) S.fovSize=v end)
-mkslider(AimP,"Espessura FOV",1,5,0.5,1.5,function(v) S.fovThick=v end)
-
--- ESP
-mktoggle(EspP,"ESP ON/OFF",false,function(v) S.espOn=v end)
-mktoggle(EspP,"Mostrar nome",true,function(v) S.espName=v end)
-mktoggle(EspP,"Mostrar vida",true,function(v) S.espHp=v end)
-mktoggle(EspP,"Mostrar distância",true,function(v) S.espDist=v end)
-mktoggle(EspP,"Mostrar caixa",true,function(v) S.espBox=v end)
-mkColor(EspP,"Cor do ESP",{{name="Azul",color=Color3.fromRGB(0,170,255)},{name="Verde",color=Color3.fromRGB(0,255,100)},{name="Vermelho",color=Color3.fromRGB(255,60,60)},{name="Amarelo",color=Color3.fromRGB(255,220,0)},{name="Roxo",color=Color3.fromRGB(180,80,255)}},1,function(c) S.espCol=c end)
-
--- MOV
-mktoggle(MovP,"Infinite Jump",false,function(v) S.infJump=v end)
-do local c=mkCard(MovP,"Pânico (desliga tudo)",40); local b=Instance.new("TextButton"); b.Size=UDim2.new(0,56,0,24); b.Position=UDim2.new(1,-68,0.5,-12); b.BackgroundColor3=T.red; b.BorderSizePixel=0; b.Text="OFF"; b.TextColor3=Color3.new(1,1,1); b.Font=Enum.Font.GothamBold; b.TextSize=9; b.Parent=c; crn(b,12); b.MouseButton1Click:Connect(function() S.espOn=false; S.headInd=false; S.torsoInd=false; S.infJump=false; S.fovVis=false; for p,_ in pairs(espData) do if espData[p].bb then espData[p].bb:Destroy() end; if espData[p].box then espData[p].box:Destroy() end; espData[p]=nil end; b.Text="OK!"; task.wait(0.6); b.Text="OFF" end) end
-
--- VISUAL
-mktoggle(VisP,"Círculo FOV visível",true,function(v) S.fovVis=v end)
-mkslider(VisP,"Tamanho",1.0,10.0,0.1,3.0,function(v) S.fovSize=v end)
-mkslider(VisP,"Espessura",1,5,0.5,1.5,function(v) S.fovThick=v end)
-mkslider(VisP,"Transparência",0.0,0.9,0.1,0.0,function(v) S.fovTrans=v end)
-mkColor(VisP,"Cor do FOV",{{name="Branco",color=Color3.fromRGB(255,255,255)},{name="Azul",color=Color3.fromRGB(0,170,255)},{name="Verde",color=Color3.fromRGB(0,255,100)},{name="Vermelho",color=Color3.fromRGB(255,60,60)},{name="Amarelo",color=Color3.fromRGB(255,220,0)}},1,function(c) S.fovCol=c end)
-
--- minimizar / fechar
-local minimized=false
-local function setMin(v) minimized=v; if v then Side.Visible=false; Content.Visible=false; Main.Size=UDim2.new(0,W,0,HH); Pill.Visible=true; MinBtn.Text="+" else Main.Size=UDim2.new(0,W,0,H); Side.Visible=true; Content.Visible=true; Pill.Visible=false; MinBtn.Text="−" end end
-MinBtn.MouseButton1Click:Connect(function() setMin(not minimized) end)
-Pill.MouseButton1Click:Connect(function() if minimized then setMin(false) end end)
-CloseBtn.MouseButton1Click:Connect(function() S.espOn=false; for p,_ in pairs(espData) do if espData[p].bb then espData[p].bb:Destroy() end; if espData[p].box then espData[p].box:Destroy() end end; SG:Destroy() end)
-
--- FOV
-local Fov=Instance.new("Frame"); Fov.AnchorPoint=Vector2.new(0.5,0.5); Fov.Size=UDim2.new(0,100,0,100); Fov.Position=UDim2.new(0.5,0,0.5,0); Fov.BackgroundTransparency=1; Fov.BorderSizePixel=0; Fov.Parent=SG; crn(Fov,9999)
-local FS=Instance.new("UIStroke"); FS.Color=S.fovCol; FS.Thickness=S.fovThick; FS.Transparency=S.fovTrans; FS.Parent=Fov
-RunService.RenderStepped:Connect(function() if not Fov or not Fov.Parent then return end; local sz=S.fovSize*100; Fov.Size=UDim2.new(0,sz,0,sz); Fov.Visible=S.fovVis; FS.Color=S.fovCol; FS.Thickness=S.fovThick; FS.Transparency=S.fovTrans end)
-
--- Infinite Jump
-UIS.JumpRequest:Connect(function() if S.infJump then local ch=LP.Character; if ch then local hu=ch:FindFirstChildOfClass("Humanoid"); if hu then hu:ChangeState(Enum.HumanoidStateType.Jumping) end end end end)
-
--- ESP
-local espFolder=Instance.new("Folder"); espFolder.Name="LzzinESP"; espFolder.Parent=workspace
-local function mkESP(pl)
-    if pl==LP or espData[pl] then return end
-    local d={}
-    local bb=Instance.new("BillboardGui"); bb.Size=UDim2.new(0,160,0,60); bb.StudsOffset=Vector3.new(0,3,0); bb.AlwaysOnTop=true; bb.MaxDistance=1000; bb.Parent=espFolder; d.bb=bb
-    local nl=Instance.new("TextLabel"); nl.Size=UDim2.new(1,0,0,18); nl.BackgroundTransparency=1; nl.Text=pl.Name; nl.TextColor3=S.espCol; nl.Font=Enum.Font.GothamBold; nl.TextSize=12; nl.TextStrokeTransparency=0.5; nl.Parent=bb; d.nl=nl
-    local hb=Instance.new("Frame"); hb.Size=UDim2.new(0,80,0,6); hb.Position=UDim2.new(0.5,-40,0,22); hb.BackgroundColor3=Color3.fromRGB(40,40,40); hb.BorderSizePixel=0; hb.Parent=bb; crn(hb,3); d.hb=hb
-    local hf=Instance.new("Frame"); hf.Size=UDim2.new(1,0,1,0); hf.BackgroundColor3=T.grn; hf.BorderSizePixel=0; hf.Parent=hb; crn(hf,3); d.hf=hf
-    local dl=Instance.new("TextLabel"); dl.Size=UDim2.new(1,0,0,16); dl.Position=UDim2.new(0,0,0,32); dl.BackgroundTransparency=1; dl.Text=""; dl.TextColor3=Color3.new(1,1,1); dl.Font=Enum.Font.Gotham; dl.TextSize=11; dl.TextStrokeTransparency=0.5; dl.Parent=bb; d.dl=dl
-    local bx=Instance.new("Highlight"); bx.FillTransparency=1; bx.OutlineColor=S.espCol; bx.OutlineSize=2; bx.Parent=espFolder; d.box=bx
-    espData[pl]=d
-end
-local function rmESP(pl) local d=espData[pl]; if d then if d.bb then d.bb:Destroy() end; if d.box then d.box:Destroy() end; espData[pl]=nil end end
-for _,p in ipairs(Players:GetPlayers()) do mkESP(p) end
-Players.PlayerAdded:Connect(mkESP)
-Players.PlayerRemoving:Connect(rmESP)
-
-local acc=0
-RunService.RenderStepped:Connect(function(dt)
-    if not S.espOn then if next(espData) then for p,_ in pairs(espData) do rmESP(p) end end; return end
-    acc=acc+dt; if acc<0.25 then return end; acc=0
-    local mc=LP.Character; local mp=mc and mc:FindFirstChild("HumanoidRootPart") and mc.HumanoidRootPart.Position or Vector3.zero
-    for pl,d in pairs(espData) do
-        local ch=pl.Character; local hrp=ch and ch:FindFirstChild("HumanoidRootPart"); local hu=ch and ch:FindFirstChildOfClass("Humanoid")
-        if ch and hrp and hu and hu.Health>0 then
-            d.bb.Adornee=hrp; d.box.Adornee=ch; d.box.OutlineColor=S.espCol
-            d.nl.Visible=S.espName; d.nl.TextColor3=S.espCol
-            d.hb.Visible=S.espHp; d.hf.Size=UDim2.new(math.clamp(hu.Health/hu.MaxHealth,0,1),0,1,0)
-            d.dl.Visible=S.espDist; d.dl.Text=string.format("%d m",math.floor((hrp.Position-mp).Magnitude))
-            d.box.Enabled=S.espBox
-        else d.bb.Adornee=nil; d.box.Adornee=nil end
-    end
-end)
-
-switchPage("Aim")
+local function getPart(ch)if not ch then return nil end if S.tgt=="Head"then return ch:FindFirstChild("Head")or ch:FindFirstChild("UpperTorso")or ch:FindFirstChild("Torso")or ch:FindFirstChild("HumanoidRootPart")else return ch:FindFirstChild("UpperTorso")or ch:FindFirstChild("Torso")or ch:FindFirstChild("HumanoidRootPart")or ch:FindFirstChild("Head")end end
+R.RenderStepped:Connect(function(dt)if not S.aim then return end local cam=workspace.CurrentCamera if not cam then return end local cen=Vector2.new(cam.ViewportSize.X/2,cam.ViewportSize.Y/2)local fr=S.fs*50 local bp,bd=nil,math.huge
+for _,pl in ipairs(P:GetPlayers())do if pl~=LP and pl.Character then local h=pl.Character:FindFirstChildOfClass("Humanoid")local pt=getPart(pl.Character)if h and h.Health>0 and pt then local sp,on=cam:WorldToViewportPoint(pt.Position)if on then local d=(Vector2.new(sp.X,sp.Y)-cen).Magnitude if(not S.fovChk or d<=fr)and d<bd then bd=d bp=pt end end end end end
+if bp then local tcf=CFrame.new(cam.CFrame.Position,bp.Position)local f=math.clamp((1-S.sm)*(dt*60),0,1)cam.CFrame=cam.CFrame:Lerp(tcf,f)if S.auto then local ch=LP.Character local tl=ch and ch:FindFirstChildOfClass("Tool")if tl then pcall(function()tl:Activate()end)end end end end end)
+local function mkInd(pl,pn,c)local ch=pl.Character if not ch then return nil end local pt=ch:FindFirstChild(pn)if not pt then return nil end local bb=Instance.new("BillboardGui")bb.Size=UDim2.new(0,20,0,20)bb.AlwaysOnTop=true bb.MaxDistance=1000 bb.Adornee=pt bb.Parent=pt local d=Instance.new("Frame")d.Size=UDim2.new(1,0,1,0)d.BackgroundColor3=c d.BackgroundTransparency=.2 d.BorderSizePixel=0 d.Parent=bb cr(d,9999)st(d,Color3.new(1,1,1),1.5,0)return bb end
+local ia=0 R.RenderStepped:Connect(function(dt)ia=ia+dt if ia<.3 then return end ia=0 for _,pl in ipairs(P:GetPlayers())do if pl~=LP then local d=ID[pl]if not d then d={}ID[pl]=d end if S.hInd then if not d.h or not d.h.Parent then d.h=mkInd(pl,"Head",Color3.fromRGB(255,60,60))end elseif d.h then d.h:Destroy()d.h=nil end if S.tInd then if not d.t or not d.t.Parent then d.t=mkInd(pl,"UpperTorso",Color3.fromRGB(0,170,255))or mkInd(pl,"Torso",Color3.fromRGB(0,170,255))end elseif d.t then d.t:Destroy()d.t=nil end end end end)
+local EF=Instance.new("Folder")EF.Name="LzzinESP"EF.Parent=workspace
+local function mkE(pl)if pl==LP or ED[pl]then return end local d={}
+local bb=Instance.new("BillboardGui")bb.Size=UDim2.new(0,150,0,56)bb.StudsOffset=Vector3.new(0,3,0)bb.AlwaysOnTop=true bb.MaxDistance=1000 bb.Parent=EF d.bb=bb
+local nl=Instance.new("TextLabel")nl.Size=UDim2.new(1,0,0,16)nl.BackgroundTransparency=1 nl.Text=pl.Name nl.TextColor3=S.eC nl.Font=Enum.Font.GothamBold nl.TextSize=11 nl.TextStrokeTransparency=.5 nl.Parent=bb d.nl=nl
+local hb=Instance.new("Frame")hb.Size=UDim2.new(0,76,0,5)hb.Position=UDim2.new(.5,-38,0,20)hb.BackgroundColor3=Color3.fromRGB(40,40,40)hb.BorderSizePixel=0 hb.Parent=bb cr(hb,3)d.hb=hb
+local hf=Instance.new("Frame")hf.Size=UDim2.new(1,0,1,0)hf.BackgroundColor3=C.gr hf.BorderSizePixel=0 hf.Parent=hb cr(hf,3)d.hf=hf
+local dl=Instance.new("TextLabel")dl.Size=UDim2.new(1,0,0,14)dl.Position=UDim2.new(0,0,0,28)dl.BackgroundTransparency=1 dl.Text=""dl.TextColor3=Color3.new(1,1,1)dl.Font=Enum.Font.Gotham dl.TextSize=10 dl.TextStrokeTransparency=.5 dl.Parent=bb d.dl=dl
+local bx=Instance.new("Highlight")bx.FillTransparency=1 bx.OutlineColor=S.eC bx.OutlineSize=2 bx.Parent=EF d.box=bx
+ED[pl]=d end
+local function rmE(pl)local d=ED[pl]if d then if d.bb then d.bb:Destroy()end if d.box then d.box:Destroy()end ED[pl]=nil end end
+for _,v in ipairs(P:GetPlayers())do mkE(v)end
+P.PlayerAdded:Connect(mkE)P.PlayerRemoving:Connect(function(pl)rmE(pl)local d=ID[pl]if d then if d.h then d.h:Destroy()end if d.t then d.t:Destroy()end ID[pl]=nil end end)
+local ea=0 R.RenderStepped:Connect(function(dt)if not S.esp then if next(ED)then for p,_ in pairs(ED)do rmE(p)end end return end ea=ea+dt if ea<.2 then return end ea=0
+local mc=LP.Character local mp=mc and mc:FindFirstChild("HumanoidRootPart")and mc.HumanoidRootPart.Position or Vector3.zero
+for pl,d in pairs(ED)do local ch=pl.Character local hrp=ch and ch:FindFirstChild("HumanoidRootPart")local h=ch and ch:FindFirstChildOfClass("Humanoid")
+if ch and hrp and h and h.Health>0 then d.bb.Adornee=hrp d.box.Adornee=ch d.box.OutlineColor=S.eC d.nl.Visible=S.eN d.nl.TextColor3=S.eC d.hb.Visible=S.eH d.hf.Size=UDim2.new(math.clamp(h.Health/h.MaxHealth,0,1),0,1,0)d.dl.Visible=S.eD d.dl.Text=string.fo

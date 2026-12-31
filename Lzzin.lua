@@ -1,582 +1,225 @@
--- ============================================================
--- Lzzin/Eb do delta — WindUI Style (Delta Android / EB)
--- Tema: Preto / Azul-escuro / Azul neon
--- Sem auto-shot • ESP em tempo real • Arrastável • Minimizável
--- ============================================================
-
+-- Lzzin/Eb do delta — versão corrigida e compacta
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local LocalPlayer = Players.LocalPlayer
-local Camera = workspace.CurrentCamera
+local UIS = game:GetService("UserInputService")
+local Tween = game:GetService("TweenService")
+local LP = Players.LocalPlayer
 
--- ============================================================
--- ESTADO GLOBAL
--- ============================================================
-local State = {
-    aimHeadIndicator = false,
-    aimTorsoIndicator = false,
-    aimTargetPart = "Head",
-    fovVisible = true,
-    fovSize = 3.0,
-    fovThickness = 1.5,
-    fovColor = Color3.fromRGB(255, 255, 255),
-    fovTransparency = 0.0,
+local S = {
+    headInd=false, torsoInd=false, target="Head",
+    fovVis=true, fovSize=3.0, fovThick=1.5,
+    fovCol=Color3.fromRGB(255,255,255), fovTrans=0,
+    espOn=false, espName=true, espHp=true, espDist=true, espBox=true,
+    espCol=Color3.fromRGB(0,170,255), infJump=false
+}
+local espData = {}  -- declarado ANTES de qualquer uso
 
-    espEnabled = false,
-    espName = true,
-    espHealth = true,
-    espDistance = true,
-    espBox = true,
-    espColor = Color3.fromRGB(0, 170, 255),
-
-    infiniteJump = false,
+local T = {
+    bg=Color3.fromRGB(14,16,22), bg2=Color3.fromRGB(20,23,32),
+    card=Color3.fromRGB(26,30,42), card2=Color3.fromRGB(32,37,52),
+    acc=Color3.fromRGB(0,170,255), acc2=Color3.fromRGB(0,120,210),
+    txt=Color3.fromRGB(235,240,250), dim=Color3.fromRGB(140,150,170),
+    grn=Color3.fromRGB(40,200,120), red=Color3.fromRGB(220,70,70)
 }
 
--- ============================================================
--- TEMA
--- ============================================================
-local Theme = {
-    bg = Color3.fromRGB(14, 16, 22),
-    bg2 = Color3.fromRGB(20, 23, 32),
-    card = Color3.fromRGB(26, 30, 42),
-    card2 = Color3.fromRGB(32, 37, 52),
-    accent = Color3.fromRGB(0, 170, 255),
-    accent2 = Color3.fromRGB(0, 120, 210),
-    text = Color3.fromRGB(235, 240, 250),
-    textDim = Color3.fromRGB(140, 150, 170),
-    green = Color3.fromRGB(40, 200, 120),
-    red = Color3.fromRGB(220, 70, 70),
-}
+local function crn(p,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r or 10); c.Parent=p; return c end
+local function str(p,c,t,tr) local s=Instance.new("UIStroke"); s.Color=c or T.acc; s.Thickness=t or 1; s.Transparency=tr or 0; s.Parent=p; return s end
+local function gp() local ok,h=pcall(function() return gethui() end); if ok and h then return h end; local ok2,c=pcall(function() return game:GetService("CoreGui") end); if ok2 and c then return c end; return LP:WaitForChild("PlayerGui") end
 
-local function corner(p, r)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, r or 10)
-    c.Parent = p
+local SG = Instance.new("ScreenGui")
+SG.Name="LzzinEbDelta"; SG.ResetOnSpawn=false; SG.IgnoreGuiInset=true; SG.DisplayOrder=999
+SG.Parent=gp()
+
+local W,H,HH = 320,390,42
+local Main = Instance.new("Frame")
+Main.Size=UDim2.new(0,W,0,H); Main.Position=UDim2.new(0.5,-W/2,0.5,-H/2)
+Main.BackgroundColor3=T.bg; Main.BorderSizePixel=0; Main.ClipsDescendants=true; Main.Parent=SG
+crn(Main,16); str(Main,Color3.fromRGB(45,55,80),1,0.4)
+
+local Header = Instance.new("Frame")
+Header.Size=UDim2.new(1,0,0,HH); Header.BackgroundColor3=T.bg2; Header.BorderSizePixel=0; Header.Parent=Main
+crn(Header,16)
+
+local Logo=Instance.new("Frame"); Logo.Size=UDim2.new(0,24,0,24); Logo.Position=UDim2.new(0,12,0.5,-12); Logo.BackgroundColor3=T.acc; Logo.BorderSizePixel=0; Logo.Parent=Header; crn(Logo,6)
+local LogoT=Instance.new("TextLabel"); LogoT.Size=UDim2.new(1,0,1,0); LogoT.BackgroundTransparency=1; LogoT.Text="L"; LogoT.TextColor3=Color3.new(0,0,0); LogoT.Font=Enum.Font.GothamBlack; LogoT.TextSize=13; LogoT.Parent=Logo
+
+local Title=Instance.new("TextLabel"); Title.Size=UDim2.new(0,170,1,0); Title.Position=UDim2.new(0,44,0,0); Title.BackgroundTransparency=1; Title.Text="Lzzin/Eb do delta"; Title.TextColor3=T.txt; Title.Font=Enum.Font.GothamBold; Title.TextSize=13; Title.TextXAlignment=Enum.TextXAlignment.Left; Title.Parent=Header
+
+local MinBtn=Instance.new("TextButton"); MinBtn.Size=UDim2.new(0,26,0,26); MinBtn.Position=UDim2.new(1,-66,0.5,-13); MinBtn.BackgroundColor3=T.card; MinBtn.BorderSizePixel=0; MinBtn.Text="−"; MinBtn.TextColor3=T.txt; MinBtn.Font=Enum.Font.GothamBold; MinBtn.TextSize=16; MinBtn.Parent=Header; crn(MinBtn,7)
+
+local CloseBtn=Instance.new("TextButton"); CloseBtn.Size=UDim2.new(0,26,0,26); CloseBtn.Position=UDim2.new(1,-34,0.5,-13); CloseBtn.BackgroundColor3=T.card; CloseBtn.BorderSizePixel=0; CloseBtn.Text="×"; CloseBtn.TextColor3=T.red; CloseBtn.Font=Enum.Font.GothamBold; CloseBtn.TextSize=16; CloseBtn.Parent=Header; crn(CloseBtn,7)
+
+local Pill=Instance.new("TextButton"); Pill.Size=UDim2.new(0,54,0,32); Pill.Position=UDim2.new(0,16,0.5,-16); Pill.BackgroundColor3=T.bg2; Pill.BorderSizePixel=0; Pill.Text="Lz"; Pill.TextColor3=T.acc; Pill.Font=Enum.Font.GothamBlack; Pill.TextSize=13; Pill.Visible=false; Pill.Parent=SG; crn(Pill,16); str(Pill,T.acc,1.2,0.3)
+
+-- arrastar janela
+do
+    local d,s,o=false,nil,nil
+    Header.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            local p=i.Position; local ma,ms=MinBtn.AbsolutePosition,MinBtn.AbsoluteSize; local ca,cs=CloseBtn.AbsolutePosition,CloseBtn.AbsoluteSize
+            local onM=p.X>=ma.X and p.X<=ma.X+ms.X and p.Y>=ma.Y and p.Y<=ma.Y+ms.Y
+            local onC=p.X>=ca.X and p.X<=ca.X+cs.X and p.Y>=ca.Y and p.Y<=ca.Y+cs.Y
+            if not onM and not onC then d=true; s=i.Position; o=Main.Position; i.Changed:Connect(function() if i.UserInputState==Enum.UserInputState.End then d=false end end) end
+        end
+    end)
+    UIS.InputChanged:Connect(function(i) if d and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then local dd=i.Position-s; Main.Position=UDim2.new(o.X.Scale,o.X.Offset+dd.X,o.Y.Scale,o.Y.Offset+dd.Y) end end)
+end
+
+-- arrastar pill
+do
+    local d,s,o=false,nil,nil
+    Pill.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then d=true; s=i.Position; o=Pill.Position; i.Changed:Connect(function() if i.UserInputState==Enum.UserInputState.End then d=false end end) end
+    end)
+    UIS.InputChanged:Connect(function(i) if d and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then local dd=i.Position-s; Pill.Position=UDim2.new(o.X.Scale,o.X.Offset+dd.X,o.Y.Scale,o.Y.Offset+dd.Y) end end)
+end
+
+local Side=Instance.new("Frame"); Side.Size=UDim2.new(0,78,1,-HH-12); Side.Position=UDim2.new(0,10,0,HH+6); Side.BackgroundColor3=T.bg2; Side.BorderSizePixel=0; Side.Parent=Main; crn(Side,12)
+local Content=Instance.new("Frame"); Content.Size=UDim2.new(1,-98,1,-HH-12); Content.Position=UDim2.new(0,88,0,HH+6); Content.BackgroundColor3=T.card; Content.BorderSizePixel=0; Content.ClipsDescendants=true; Content.Parent=Main; crn(Content,12)
+
+local PageTitle=Instance.new("TextLabel"); PageTitle.Size=UDim2.new(1,-24,0,26); PageTitle.Position=UDim2.new(0,12,0,8); PageTitle.BackgroundTransparency=1; PageTitle.Text="AIM"; PageTitle.TextColor3=T.txt; PageTitle.Font=Enum.Font.GothamBold; PageTitle.TextSize=13; PageTitle.TextXAlignment=Enum.TextXAlignment.Left; PageTitle.Parent=Content
+
+local sideBtns, pages, cur = {}, {}, nil
+local function switchPage(name)
+    if cur==name then return end
+    for _,p in pairs(pages) do p.Visible=false end
+    if pages[name] then pages[name].Visible=true end
+    for n,b in pairs(sideBtns) do
+        if n==name then b.BackgroundColor3=T.card2; b.TextColor3=T.acc; str(b,T.acc,1,0.5)
+        else b.BackgroundColor3=T.bg2; b.TextColor3=T.dim; str(b,Color3.fromRGB(40,46,62),1,0.7) end
+    end
+    PageTitle.Text=name; cur=name
+end
+local function mkSide(name,label,order)
+    local b=Instance.new("TextButton"); b.Size=UDim2.new(1,-14,0,32); b.Position=UDim2.new(0,7,0,7+(order-1)*38); b.BackgroundColor3=T.bg2; b.BorderSizePixel=0; b.Text=label; b.TextColor3=T.dim; b.Font=Enum.Font.GothamBold; b.TextSize=10; b.Parent=Side; crn(b,8); str(b,Color3.fromRGB(40,46,62),1,0.7); sideBtns[name]=b
+    local page=Instance.new("Frame"); page.Size=UDim2.new(1,-16,1,-44); page.Position=UDim2.new(0,8,0,36); page.BackgroundTransparency=1; page.Visible=false; page.Parent=Content
+    local l=Instance.new("UIListLayout"); l.Padding=UDim.new(0,8); l.SortOrder=Enum.SortOrder.LayoutOrder; l.Parent=page
+    pages[name]=page; b.MouseButton1Click:Connect(function() switchPage(name) end); return page
+end
+local AimP=mkSide("Aim","AIM",1)
+local EspP=mkSide("ESP","ESP",2)
+local MovP=mkSide("Mov","MOV",3)
+local VisP=mkSide("Visual","VISUAL",4)
+
+local function mkCard(parent,label,h)
+    local c=Instance.new("Frame"); c.Size=UDim2.new(1,-4,0,h or 46); c.BackgroundColor3=T.card2; c.BorderSizePixel=0; c.Parent=parent; crn(c,10)
+    local l=Instance.new("TextLabel"); l.Size=UDim2.new(1,-80,1,0); l.Position=UDim2.new(0,12,0,0); l.BackgroundTransparency=1; l.Text=label; l.TextColor3=T.txt; l.Font=Enum.Font.Gotham; l.TextSize=11; l.TextXAlignment=Enum.TextXAlignment.Left; l.Parent=c
     return c
 end
-local function stroke(p, col, th, tr)
-    local s = Instance.new("UIStroke")
-    s.Color = col or Theme.accent
-    s.Thickness = th or 1
-    s.Transparency = tr or 0
-    s.Parent = p
-    return s
-end
-local function grad(p, c1, c2, rot)
-    local g = Instance.new("UIGradient")
-    g.Color = ColorSequence.new(c1 or Theme.bg2, c2 or Theme.bg)
-    g.Rotation = rot or 90
-    g.Parent = p
-    return g
-end
-local function guiParent()
-    local ok, hui = pcall(function() return gethui() end)
-    if ok and hui then return hui end
-    local ok2, cg = pcall(function() return game:GetService("CoreGui") end)
-    if ok2 and cg then return cg end
-    return LocalPlayer:WaitForChild("PlayerGui")
+
+local function mktoggle(parent,label,init,cb)
+    local c=mkCard(parent,label,40); local st=init or false
+    local tr=Instance.new("Frame"); tr.Size=UDim2.new(0,44,0,22); tr.Position=UDim2.new(1,-56,0.5,-11); tr.BackgroundColor3=st and T.grn or Color3.fromRGB(60,66,84); tr.BorderSizePixel=0; tr.Parent=c; crn(tr,11)
+    local k=Instance.new("Frame"); k.Size=UDim2.new(0,16,0,16); k.Position=st and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,3,0.5,-8); k.BackgroundColor3=Color3.new(1,1,1); k.BorderSizePixel=0; k.Parent=tr; crn(k,8)
+    local sl=Instance.new("TextLabel"); sl.Size=UDim2.new(0,42,0,16); sl.Position=UDim2.new(1,-104,0.5,-8); sl.BackgroundTransparency=1; sl.Text=st and "ON" or "OFF"; sl.TextColor3=st and T.grn or T.dim; sl.Font=Enum.Font.GothamBold; sl.TextSize=9; sl.Parent=c
+    local function tg() st=not st; tr.BackgroundColor3=st and T.grn or Color3.fromRGB(60,66,84); sl.Text=st and "ON" or "OFF"; sl.TextColor3=st and T.grn or T.dim; Tween:Create(k,TweenInfo.new(0.15),{Position=st and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,3,0.5,-8)}):Play(); if cb then cb(st) end end
+    tr.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then tg() end end)
+    c.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then tg() end end)
+    return c
 end
 
--- ============================================================
--- SCREEN GUI
--- ============================================================
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "LzzinEbDelta"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.IgnoreGuiInset = true
-ScreenGui.DisplayOrder = 999
-ScreenGui.Parent = guiParent()
-
--- Dimensões (compactas)
-local W, H = 330, 400
-local HEADER = 42
-
--- Janela principal
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.new(0, W, 0, H)
-Main.Position = UDim2.new(0.5, -W / 2, 0.5, -H / 2)
-Main.BackgroundColor3 = Theme.bg
-Main.BorderSizePixel = 0
-Main.ClipsDescendants = true
-Main.Parent = ScreenGui
-corner(Main, 16)
-stroke(Main, Color3.fromRGB(45, 55, 80), 1, 0.4)
-grad(Main, Theme.bg2, Theme.bg, 90)
-
--- ============================================================
--- CABEÇALHO (arrastável)
--- ============================================================
-local Header = Instance.new("Frame")
-Header.Name = "Header"
-Header.Size = UDim2.new(1, 0, 0, HEADER)
-Header.BackgroundColor3 = Theme.bg2
-Header.BorderSizePixel = 0
-Header.Parent = Main
-corner(Header, 16)
-
-local HCover = Instance.new("Frame")
-HCover.Size = UDim2.new(1, 0, 0, 12)
-HCover.Position = UDim2.new(0, 0, 1, -12)
-HCover.BackgroundColor3 = Theme.bg2
-HCover.BorderSizePixel = 0
-HCover.Parent = Header
-
-local Logo = Instance.new("Frame")
-Logo.Size = UDim2.new(0, 24, 0, 24)
-Logo.Position = UDim2.new(0, 12, 0.5, -12)
-Logo.BackgroundColor3 = Theme.accent
-Logo.BorderSizePixel = 0
-Logo.Parent = Header
-corner(Logo, 6)
-
-local LogoText = Instance.new("TextLabel")
-LogoText.Size = UDim2.new(1, 0, 1, 0)
-LogoText.BackgroundTransparency = 1
-LogoText.Text = "L"
-LogoText.TextColor3 = Color3.fromRGB(0, 0, 0)
-LogoText.Font = Enum.Font.GothamBlack
-LogoText.TextSize = 13
-LogoText.Parent = Logo
-
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(0, 170, 1, 0)
-Title.Position = UDim2.new(0, 44, 0, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "Lzzin/Eb do delta"
-Title.TextColor3 = Theme.text
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 13
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = Header
-
-local MinBtn = Instance.new("TextButton")
-MinBtn.Size = UDim2.new(0, 26, 0, 26)
-MinBtn.Position = UDim2.new(1, -66, 0.5, -13)
-MinBtn.BackgroundColor3 = Theme.card
-MinBtn.BorderSizePixel = 0
-MinBtn.Text = "−"
-MinBtn.TextColor3 = Theme.text
-MinBtn.Font = Enum.Font.GothamBold
-MinBtn.TextSize = 16
-MinBtn.Parent = Header
-corner(MinBtn, 7)
-
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 26, 0, 26)
-CloseBtn.Position = UDim2.new(1, -34, 0.5, -13)
-CloseBtn.BackgroundColor3 = Theme.card
-CloseBtn.BorderSizePixel = 0
-CloseBtn.Text = "×"
-CloseBtn.TextColor3 = Theme.red
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.TextSize = 16
-CloseBtn.Parent = Header
-corner(CloseBtn, 7)
-
--- ============================================================
--- PÍLULA FLUTUANTE (quando minimizado)
--- ============================================================
-local Pill = Instance.new("TextButton")
-Pill.Name = "Pill"
-Pill.Size = UDim2.new(0, 54, 0, 32)
-Pill.Position = UDim2.new(0, 16, 0.5, -16)
-Pill.BackgroundColor3 = Theme.bg2
-Pill.BorderSizePixel = 0
-Pill.Text = "Lz"
-Pill.TextColor3 = Theme.accent
-Pill.Font = Enum.Font.GothamBlack
-Pill.TextSize = 13
-Pill.Visible = false
-Pill.Parent = ScreenGui
-corner(Pill, 16)
-stroke(Pill, Theme.accent, 1.2, 0.3)
-
-do
-    local d, s, o = false, nil, nil
-    Pill.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            d = true; s = i.Position; o = Pill.Position
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then d = false end
-            end)
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(i)
-        if d and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
-            local delta = i.Position - s
-            Pill.Position = UDim2.new(o.X.Scale, o.X.Offset + delta.X, o.Y.Scale, o.Y.Offset + delta.Y)
-        end
-    end)
-end
-
--- ============================================================
--- ARRASTAR JANELA
--- ============================================================
-do
-    local drag, start, orig = false, nil, nil
-    Header.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            local p = i.Position
-            local mAbs, mSz = MinBtn.AbsolutePosition, MinBtn.AbsoluteSize
-            local cAbs, cSz = CloseBtn.AbsolutePosition, CloseBtn.AbsoluteSize
-            local onMin = p.X >= mAbs.X and p.X <= mAbs.X + mSz.X and p.Y >= mAbs.Y and p.Y <= mAbs.Y + mSz.Y
-            local onClose = p.X >= cAbs.X and p.X <= cAbs.X + cSz.X and p.Y >= cAbs.Y and p.Y <= cAbs.Y + cSz.Y
-            if not onMin and not onClose then
-                drag = true; start = i.Position; orig = Main.Position
-                i.Changed:Connect(function()
-                    if i.UserInputState == Enum.UserInputState.End then drag = false end
-                end)
-            end
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(i)
-        if drag and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
-            local d = i.Position - start
-            Main.Position = UDim2.new(orig.X.Scale, orig.X.Offset + d.X, orig.Y.Scale, orig.Y.Offset + d.Y)
-        end
-    end)
-end
-
--- ============================================================
--- SIDEBAR (navegação)
--- ============================================================
-local Side = Instance.new("Frame")
-Side.Name = "Sidebar"
-Side.Size = UDim2.new(0, 82, 1, -HEADER - 12)
-Side.Position = UDim2.new(0, 10, 0, HEADER + 6)
-Side.BackgroundColor3 = Theme.bg2
-Side.BorderSizePixel = 0
-Side.Parent = Main
-corner(Side, 12)
-
--- Conteúdo (direita)
-local Content = Instance.new("Frame")
-Content.Name = "Content"
-Content.Size = UDim2.new(1, -104, 1, -HEADER - 12)
-Content.Position = UDim2.new(0, 94, 0, HEADER + 6)
-Content.BackgroundColor3 = Theme.card
-Content.BorderSizePixel = 0
-Content.ClipsDescendants = true
-Content.Parent = Main
-corner(Content, 12)
-
--- Título da página
-local PageTitle = Instance.new("TextLabel")
-PageTitle.Size = UDim2.new(1, -24, 0, 26)
-PageTitle.Position = UDim2.new(0, 12, 0, 8)
-PageTitle.BackgroundTransparency = 1
-PageTitle.Text = "AIM"
-PageTitle.TextColor3 = Theme.text
-PageTitle.Font = Enum.Font.GothamBold
-PageTitle.TextSize = 13
-PageTitle.TextXAlignment = Enum.TextXAlignment.Left
-PageTitle.Parent = Content
-
-local PageScroll = Instance.new("ScrollingFrame")
-PageScroll.Size = UDim2.new(1, -16, 1, -44)
-PageScroll.Position = UDim2.new(0, 8, 0, 36)
-PageScroll.BackgroundTransparency = 1
-PageScroll.BorderSizePixel = 0
-PageScroll.ScrollBarThickness = 3
-PageScroll.ScrollBarImageColor3 = Theme.accent
-PageScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-PageScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-PageScroll.Parent = Content
-
-local PageList = Instance.new("UIListLayout")
-PageList.Padding = UDim.new(0, 8)
-PageList.SortOrder = Enum.SortOrder.LayoutOrder
-PageList.Parent = PageScroll
-
--- ============================================================
--- BOTÕES DA SIDEBAR
--- ============================================================
-local sideButtons = {}
-local pages = {}
-local currentPage = nil
-
-local function switchPage(name)
-    if currentPage == name then return end
-    for _, p in pairs(pages) do p.Visible = false end
-    if pages[name] then pages[name].Visible = true end
-    for n, b in pairs(sideButtons) do
-        if n == name then
-            b.BackgroundColor3 = Theme.card2
-            b.TextColor3 = Theme.accent
-            stroke(b, Theme.accent, 1, 0.5)
-        else
-            b.BackgroundColor3 = Theme.bg2
-            b.TextColor3 = Theme.textDim
-            stroke(b, Color3.fromRGB(40, 46, 62), 1, 0.7)
-        end
+local function mkslider(parent,label,min,max,step,init,cb)
+    local c=mkCard(parent,label,52)
+    local vl=Instance.new("TextLabel"); vl.Size=UDim2.new(0,44,0,16); vl.Position=UDim2.new(1,-54,0,6); vl.BackgroundTransparency=1; vl.Text=string.format("%.1f",init); vl.TextColor3=T.acc; vl.Font=Enum.Font.GothamBold; vl.TextSize=10; vl.TextXAlignment=Enum.TextXAlignment.Right; vl.Parent=c
+    local tr=Instance.new("Frame"); tr.Size=UDim2.new(1,-24,0,5); tr.Position=UDim2.new(0,12,0,34); tr.BackgroundColor3=Color3.fromRGB(50,56,74); tr.BorderSizePixel=0; tr.Parent=c; crn(tr,3)
+    local f=Instance.new("Frame"); f.Size=UDim2.new((init-min)/(max-min),0,1,0); f.BackgroundColor3=T.acc; f.BorderSizePixel=0; f.Parent=tr; crn(f,3)
+    local hd=Instance.new("Frame"); hd.Size=UDim2.new(0,12,0,12); hd.Position=UDim2.new((init-min)/(max-min),-6,0.5,-6); hd.BackgroundColor3=Color3.new(1,1,1); hd.BorderSizePixel=0; hd.Parent=tr; crn(hd,6)
+    local cv=init; local dr=false
+    local function upd(i)
+        local a=tr.AbsolutePosition; local sz=tr.AbsoluteSize
+        local rx=math.clamp((i.Position.X-a.X)/sz.X,0,1)
+        local raw=min+rx*(max-min)
+        local st=math.floor(raw/step+0.5)*step; st=math.clamp(st,min,max); st=math.floor(st*10+0.5)/10
+        if st~=cv then cv=st; local pc=(st-min)/(max-min); f.Size=UDim2.new(pc,0,1,0); hd.Position=UDim2.new(pc,-6,0.5,-6); vl.Text=string.format("%.1f",st); if cb then cb(st) end end
     end
-    PageTitle.Text = name
-    currentPage = name
+    tr.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dr=true; upd(i) end end)
+    UIS.InputChanged:Connect(function(i) if dr and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then upd(i) end end)
+    UIS.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dr=false end end)
+    return c
 end
 
-local function makeSideButton(name, label, order)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, -14, 0, 32)
-    btn.Position = UDim2.new(0, 7, 0, 7 + (order - 1) * 38)
-    btn.BackgroundColor3 = Theme.bg2
-    btn.BorderSizePixel = 0
-    btn.Text = label
-    btn.TextColor3 = Theme.textDim
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 10
-    btn.Parent = Side
-    corner(btn, 8)
-    stroke(btn, Color3.fromRGB(40, 46, 62), 1, 0.7)
-    sideButtons[name] = btn
-
-    local page = Instance.new("Frame")
-    page.Size = UDim2.new(1, -16, 1, -44)
-    page.Position = UDim2.new(0, 8, 0, 36)
-    page.BackgroundTransparency = 1
-    page.Visible = false
-    page.Parent = Content
-
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 8)
-    layout.SortOrder = Enum.SortOrder.LayoutOrder
-    layout.Parent = page
-
-    pages[name] = page
-    btn.MouseButton1Click:Connect(function() switchPage(name) end)
-    return page
+local function mkColor(parent,label,cols,idx0,cb)
+    local c=mkCard(parent,label,40); local idx=idx0 or 1
+    local b=Instance.new("TextButton"); b.Size=UDim2.new(0,66,0,24); b.Position=UDim2.new(1,-78,0.5,-12); b.BackgroundColor3=cols[idx].color; b.BorderSizePixel=0; b.Text=cols[idx].name; b.TextColor3=Color3.new(0,0,0); b.Font=Enum.Font.GothamBold; b.TextSize=9; b.Parent=c; crn(b,12)
+    b.MouseButton1Click:Connect(function() idx=idx%#cols+1; b.BackgroundColor3=cols[idx].color; b.Text=cols[idx].name; if cb then cb(cols[idx].color) end end)
+    return c
 end
 
-local AimPage = makeSideButton("Aim", "AIM", 1)
-local EspPage = makeSideButton("ESP", "ESP", 2)
-local MovPage = makeSideButton("Mov", "MOV", 3)
-local VisualPage = makeSideButton("Visual", "VISUAL", 4)
+-- AIM
+mktoggle(AimP,"Indicador na cabeça",false,function(v) S.headInd=v end)
+mktoggle(AimP,"Indicador no tronco",false,function(v) S.torsoInd=v end)
+do local c=mkCard(AimP,"Parte alvo",40); local b=Instance.new("TextButton"); b.Size=UDim2.new(0,66,0,24); b.Position=UDim2.new(1,-78,0.5,-12); b.BackgroundColor3=T.acc2; b.BorderSizePixel=0; b.Text="CABEÇA"; b.TextColor3=Color3.new(1,1,1); b.Font=Enum.Font.GothamBold; b.TextSize=9; b.Parent=c; crn(b,12); b.MouseButton1Click:Connect(function() if S.target=="Head" then S.target="Torso"; b.Text="TRONCO" else S.target="Head"; b.Text="CABEÇA" end end) end
+mktoggle(AimP,"Círculo FOV visível",true,function(v) S.fovVis=v end)
+mkslider(AimP,"Tamanho FOV",1.0,10.0,0.1,3.0,function(v) S.fovSize=v end)
+mkslider(AimP,"Espessura FOV",1,5,0.5,1.5,function(v) S.fovThick=v end)
 
--- ============================================================
--- COMPONENTES (estilo WindUI)
--- ============================================================
-local function makeCard(parent, label, height)
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, -4, 0, height or 46)
-    card.BackgroundColor3 = Theme.card2
-    card.BorderSizePixel = 0
-    card.Parent = parent
-    corner(card, 10)
+-- ESP
+mktoggle(EspP,"ESP ON/OFF",false,function(v) S.espOn=v end)
+mktoggle(EspP,"Mostrar nome",true,function(v) S.espName=v end)
+mktoggle(EspP,"Mostrar vida",true,function(v) S.espHp=v end)
+mktoggle(EspP,"Mostrar distância",true,function(v) S.espDist=v end)
+mktoggle(EspP,"Mostrar caixa",true,function(v) S.espBox=v end)
+mkColor(EspP,"Cor do ESP",{{name="Azul",color=Color3.fromRGB(0,170,255)},{name="Verde",color=Color3.fromRGB(0,255,100)},{name="Vermelho",color=Color3.fromRGB(255,60,60)},{name="Amarelo",color=Color3.fromRGB(255,220,0)},{name="Roxo",color=Color3.fromRGB(180,80,255)}},1,function(c) S.espCol=c end)
 
-    local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -80, 1, 0)
-    lbl.Position = UDim2.new(0, 12, 0, 0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = label
-    lbl.TextColor3 = Theme.text
-    lbl.Font = Enum.Font.Gotham
-    lbl.TextSize = 11
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.Parent = card
+-- MOV
+mktoggle(MovP,"Infinite Jump",false,function(v) S.infJump=v end)
+do local c=mkCard(MovP,"Pânico (desliga tudo)",40); local b=Instance.new("TextButton"); b.Size=UDim2.new(0,56,0,24); b.Position=UDim2.new(1,-68,0.5,-12); b.BackgroundColor3=T.red; b.BorderSizePixel=0; b.Text="OFF"; b.TextColor3=Color3.new(1,1,1); b.Font=Enum.Font.GothamBold; b.TextSize=9; b.Parent=c; crn(b,12); b.MouseButton1Click:Connect(function() S.espOn=false; S.headInd=false; S.torsoInd=false; S.infJump=false; S.fovVis=false; for p,_ in pairs(espData) do if espData[p].bb then espData[p].bb:Destroy() end; if espData[p].box then espData[p].box:Destroy() end; espData[p]=nil end; b.Text="OK!"; task.wait(0.6); b.Text="OFF" end) end
 
-    return card
+-- VISUAL
+mktoggle(VisP,"Círculo FOV visível",true,function(v) S.fovVis=v end)
+mkslider(VisP,"Tamanho",1.0,10.0,0.1,3.0,function(v) S.fovSize=v end)
+mkslider(VisP,"Espessura",1,5,0.5,1.5,function(v) S.fovThick=v end)
+mkslider(VisP,"Transparência",0.0,0.9,0.1,0.0,function(v) S.fovTrans=v end)
+mkColor(VisP,"Cor do FOV",{{name="Branco",color=Color3.fromRGB(255,255,255)},{name="Azul",color=Color3.fromRGB(0,170,255)},{name="Verde",color=Color3.fromRGB(0,255,100)},{name="Vermelho",color=Color3.fromRGB(255,60,60)},{name="Amarelo",color=Color3.fromRGB(255,220,0)}},1,function(c) S.fovCol=c end)
+
+-- minimizar / fechar
+local minimized=false
+local function setMin(v) minimized=v; if v then Side.Visible=false; Content.Visible=false; Main.Size=UDim2.new(0,W,0,HH); Pill.Visible=true; MinBtn.Text="+" else Main.Size=UDim2.new(0,W,0,H); Side.Visible=true; Content.Visible=true; Pill.Visible=false; MinBtn.Text="−" end end
+MinBtn.MouseButton1Click:Connect(function() setMin(not minimized) end)
+Pill.MouseButton1Click:Connect(function() if minimized then setMin(false) end end)
+CloseBtn.MouseButton1Click:Connect(function() S.espOn=false; for p,_ in pairs(espData) do if espData[p].bb then espData[p].bb:Destroy() end; if espData[p].box then espData[p].box:Destroy() end end; SG:Destroy() end)
+
+-- FOV
+local Fov=Instance.new("Frame"); Fov.AnchorPoint=Vector2.new(0.5,0.5); Fov.Size=UDim2.new(0,100,0,100); Fov.Position=UDim2.new(0.5,0,0.5,0); Fov.BackgroundTransparency=1; Fov.BorderSizePixel=0; Fov.Parent=SG; crn(Fov,9999)
+local FS=Instance.new("UIStroke"); FS.Color=S.fovCol; FS.Thickness=S.fovThick; FS.Transparency=S.fovTrans; FS.Parent=Fov
+RunService.RenderStepped:Connect(function() if not Fov or not Fov.Parent then return end; local sz=S.fovSize*100; Fov.Size=UDim2.new(0,sz,0,sz); Fov.Visible=S.fovVis; FS.Color=S.fovCol; FS.Thickness=S.fovThick; FS.Transparency=S.fovTrans end)
+
+-- Infinite Jump
+UIS.JumpRequest:Connect(function() if S.infJump then local ch=LP.Character; if ch then local hu=ch:FindFirstChildOfClass("Humanoid"); if hu then hu:ChangeState(Enum.HumanoidStateType.Jumping) end end end end)
+
+-- ESP
+local espFolder=Instance.new("Folder"); espFolder.Name="LzzinESP"; espFolder.Parent=workspace
+local function mkESP(pl)
+    if pl==LP or espData[pl] then return end
+    local d={}
+    local bb=Instance.new("BillboardGui"); bb.Size=UDim2.new(0,160,0,60); bb.StudsOffset=Vector3.new(0,3,0); bb.AlwaysOnTop=true; bb.MaxDistance=1000; bb.Parent=espFolder; d.bb=bb
+    local nl=Instance.new("TextLabel"); nl.Size=UDim2.new(1,0,0,18); nl.BackgroundTransparency=1; nl.Text=pl.Name; nl.TextColor3=S.espCol; nl.Font=Enum.Font.GothamBold; nl.TextSize=12; nl.TextStrokeTransparency=0.5; nl.Parent=bb; d.nl=nl
+    local hb=Instance.new("Frame"); hb.Size=UDim2.new(0,80,0,6); hb.Position=UDim2.new(0.5,-40,0,22); hb.BackgroundColor3=Color3.fromRGB(40,40,40); hb.BorderSizePixel=0; hb.Parent=bb; crn(hb,3); d.hb=hb
+    local hf=Instance.new("Frame"); hf.Size=UDim2.new(1,0,1,0); hf.BackgroundColor3=T.grn; hf.BorderSizePixel=0; hf.Parent=hb; crn(hf,3); d.hf=hf
+    local dl=Instance.new("TextLabel"); dl.Size=UDim2.new(1,0,0,16); dl.Position=UDim2.new(0,0,0,32); dl.BackgroundTransparency=1; dl.Text=""; dl.TextColor3=Color3.new(1,1,1); dl.Font=Enum.Font.Gotham; dl.TextSize=11; dl.TextStrokeTransparency=0.5; dl.Parent=bb; d.dl=dl
+    local bx=Instance.new("Highlight"); bx.FillTransparency=1; bx.OutlineColor=S.espCol; bx.OutlineSize=2; bx.Parent=espFolder; d.box=bx
+    espData[pl]=d
 end
+local function rmESP(pl) local d=espData[pl]; if d then if d.bb then d.bb:Destroy() end; if d.box then d.box:Destroy() end; espData[pl]=nil end end
+for _,p in ipairs(Players:GetPlayers()) do mkESP(p) end
+Players.PlayerAdded:Connect(mkESP)
+Players.PlayerRemoving:Connect(rmESP)
 
-local function makeToggle(parent, label, initial, callback)
-    local card = makeCard(parent, label, 40)
-    local state = initial or false
-
-    local track = Instance.new("Frame")
-    track.Size = UDim2.new(0, 44, 0, 22)
-    track.Position = UDim2.new(1, -56, 0.5, -11)
-    track.BackgroundColor3 = state and Theme.green or Color3.fromRGB(60, 66, 84)
-    track.BorderSizePixel = 0
-    track.Parent = card
-    corner(track, 11)
-
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 16, 0, 16)
-    knob.Position = state and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    knob.BorderSizePixel = 0
-    knob.Parent = track
-    corner(knob, 8)
-
-    local stateLbl = Instance.new("TextLabel")
-    stateLbl.Size = UDim2.new(0, 42, 0, 16)
-    stateLbl.Position = UDim2.new(1, -104, 0.5, -8)
-    stateLbl.BackgroundTransparency = 1
-    stateLbl.Text = state and "ON" or "OFF"
-    stateLbl.TextColor3 = state and Theme.green or Theme.textDim
-    stateLbl.Font = Enum.Font.GothamBold
-    stateLbl.TextSize = 9
-    stateLbl.Parent = card
-
-    local function toggle()
-        state = not state
-        track.BackgroundColor3 = state and Theme.green or Color3.fromRGB(60, 66, 84)
-        stateLbl.Text = state and "ON" or "OFF"
-        stateLbl.TextColor3 = state and Theme.green or Theme.textDim
-        TweenService:Create(knob, TweenInfo.new(0.15), {
-            Position = state and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-        }):Play()
-        if callback then callback(state) end
+local acc=0
+RunService.RenderStepped:Connect(function(dt)
+    if not S.espOn then if next(espData) then for p,_ in pairs(espData) do rmESP(p) end end; return end
+    acc=acc+dt; if acc<0.25 then return end; acc=0
+    local mc=LP.Character; local mp=mc and mc:FindFirstChild("HumanoidRootPart") and mc.HumanoidRootPart.Position or Vector3.zero
+    for pl,d in pairs(espData) do
+        local ch=pl.Character; local hrp=ch and ch:FindFirstChild("HumanoidRootPart"); local hu=ch and ch:FindFirstChildOfClass("Humanoid")
+        if ch and hrp and hu and hu.Health>0 then
+            d.bb.Adornee=hrp; d.box.Adornee=ch; d.box.OutlineColor=S.espCol
+            d.nl.Visible=S.espName; d.nl.TextColor3=S.espCol
+            d.hb.Visible=S.espHp; d.hf.Size=UDim2.new(math.clamp(hu.Health/hu.MaxHealth,0,1),0,1,0)
+            d.dl.Visible=S.espDist; d.dl.Text=string.format("%d m",math.floor((hrp.Position-mp).Magnitude))
+            d.box.Enabled=S.espBox
+        else d.bb.Adornee=nil; d.box.Adornee=nil end
     end
+end)
 
-    track.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            toggle()
-        end
-    end)
-    card.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            toggle()
-        end
-    end)
-
-    return card
-end
-
-local function makeSlider(parent, label, min, max, step, initial, callback)
-    local card = makeCard(parent, label, 52)
-    local valueLbl = Instance.new("TextLabel")
-    valueLbl.Size = UDim2.new(0, 44, 0, 16)
-    valueLbl.Position = UDim2.new(1, -54, 0, 6)
-    valueLbl.BackgroundTransparency = 1
-    valueLbl.Text = string.format("%.1f", initial)
-    valueLbl.TextColor3 = Theme.accent
-    valueLbl.Font = Enum.Font.GothamBold
-    valueLbl.TextSize = 10
-    valueLbl.TextXAlignment = Enum.TextXAlignment.Right
-    valueLbl.Parent = card
-
-    local track = Instance.new("Frame")
-    track.Size = UDim2.new(1, -24, 0, 5)
-    track.Position = UDim2.new(0, 12, 0, 34)
-    track.BackgroundColor3 = Color3.fromRGB(50, 56, 74)
-    track.BorderSizePixel = 0
-    track.Parent = card
-    corner(track, 3)
-
-    local fill = Instance.new("Frame")
-    fill.Size = UDim2.new((initial - min) / (max - min), 0, 1, 0)
-    fill.BackgroundColor3 = Theme.accent
-    fill.BorderSizePixel = 0
-    fill.Parent = track
-    corner(fill, 3)
-
-    local handle = Instance.new("Frame")
-    handle.Size = UDim2.new(0, 12, 0, 12)
-    handle.Position = UDim2.new((initial - min) / (max - min), -6, 0.5, -6)
-    handle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    handle.BorderSizePixel = 0
-    handle.Parent = track
-    corner(handle, 6)
-
-    local current = initial
-    local dragging = false
-
-    local function update(i)
-        local abs = track.AbsolutePosition
-        local sz = track.AbsoluteSize
-        local rel = math.clamp((i.Position.X - abs.X) / sz.X, 0, 1)
-        local raw = min + rel * (max - min)
-        local stepped = math.floor(raw / step + 0.5) * step
-        stepped = math.clamp(stepped, min, max)
-        stepped = math.floor(stepped * 10 + 0.5) / 10
-        if stepped ~= current then
-            current = stepped
-            local pct = (stepped - min) / (max - min)
-            fill.Size = UDim2.new(pct, 0, 1, 0)
-            handle.Position = UDim2.new(pct, -6, 0.5, -6)
-            valueLbl.Text = string.format("%.1f", stepped)
-            if callback then callback(stepped) end
-        end
-    end
-
-    track.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging = true
-            update(i)
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(i)
-        if dragging and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
-            update(i)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging = false
-        end
-    end)
-
-    return card
-end
-
-local function makeColorButton(parent, label, colors, initialIdx, callback)
-    local card = makeCard(parent, label, 40)
-    local idx = initialIdx or 1
-
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 66, 0, 24)
-    btn.Position = UDim2.new(1, -78, 0.5, -12)
-    btn.BackgroundColor3 = colors[idx].color
-    btn.BorderSizePixel = 0
-    btn.Text = colors[idx].name
-    btn.TextColor3 = Color3.fromRGB(0, 0, 0)
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 9
-    btn.Parent = card
-    corner(btn, 12)
-
-    btn.MouseButton1Click:Connect(function()
-        idx = idx % #colors + 1
-        btn.BackgroundColor3 = colors[idx].color
-        btn.Text = colors[idx].name
-        if callback then callback(colors[idx].color) end
-    end)
-
-    return card
-end
-
--- ============================================================
--- ABA AIM
--- ============================================================
-makeToggle(AimPage, "Indicador na cabeça", false, function(v) State.aimHeadIndicator = v end)
-makeToggle(AimPage, "Indicador no tronco", false, function(v) State.aimTorsoIndicator = v end)
-
-do
-    local card = makeCard(AimPage, "Parte alvo", 40)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 66, 0, 24)
-    btn.Position = UDim2.new(1, -78, 0.5, -12)
-    btn.BackgroundColor3 = Theme.accent2
-    btn.BorderSizePixel = 0
-    btn.Text = "CABEÇA"
-    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 9
-    btn.Parent = card
-    corner(btn, 12)
-
-    btn.MouseButton1Click:Connect(function()
-        if State.aimTargetPart == "Head" then
-            State.aimTargetPart = "Torso"
-            btn.Text = "TRONCO"
-        else
-            State.aimTargetPart = "Head"
-            btn.Text = "CABEÇA"
-        end
-    end)
-end
-
-makeToggle(AimPage, "Círculo FOV visível", true, function(v) State.fovVisible = v end)
-makeSlider(AimPage, "Tamanho FOV", 1.0, 10.0, 0.1, 3.0, function(v) State.fovSize = v end)
-makeSlider(AimPage, "Espessura FOV", 1, 5, 0.5, 1.5, function(v) State.fovThickness = v end)
-
--- ============================================================
--- ABA ESP
--- ============================================================
-makeToggle(EspPage, "ESP ON/OFF", false, function(v) State.espEnabled = v end)
-makeToggle(EspPage, "Mostrar nome", true, function(v) State.espName = v end)
-makeToggle(EspPage, "Mostrar vida", true, function(v) State.espHealth = v end)
-makeToggle(EspPage, "Mostrar distância", true, function(v) State.espDistance = v end)
-makeToggle(EspPage, "Mostrar cai
+switchPage("Aim")

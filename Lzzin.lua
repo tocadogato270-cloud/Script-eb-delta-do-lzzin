@@ -1,40 +1,56 @@
-
 --==================================================
 -- LZZIN HUB | WINDUI | MOBILE
--- Dashboard visual e configurações
+-- Aimbot + ESP + FOV Visual + Infinite Jump
+-- Compatível com Delta Executor Mobile
 --==================================================
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
 --==================================================
--- CONFIGURAÇÕES
+-- CONFIGURAÇÕES PADRÃO
 --==================================================
 
 local Defaults = {
+    -- Aimbot
+    Aimbot = false,
     FOV = 120,
+    Smoothness = 5,
+    AimPart = "Head",
+    TeamCheck = true,
+    VisibleCheck = false,
+    MaxAimbotDistance = 500,
+
+    -- FOV Visual
     ShowFOV = true,
+
+    -- ESP
     ESP = false,
+    ESPDistance = 500,
     ShowNames = true,
     ShowHealth = true,
     ShowDistance = true,
-    ESPDistance = 500
+    ShowBox = true,
+
+    -- Misc
+    InfiniteJump = false,
 }
 
 local Settings = table.clone(Defaults)
 local Connections = {}
-local Highlights = {}
-local Labels = {}
-
+local ESPInstances = {}
+local UIControls = {}
 local CONFIG_FILE = "LzzinHub.json"
 local Destroyed = false
+local BindActive = false
 
 --==================================================
--- CONEXÕES
+-- HELPERS
 --==================================================
 
 local function Connect(signal, callback)
@@ -43,8 +59,24 @@ local function Connect(signal, callback)
     return connection
 end
 
+local function GetCharacterParts(character)
+    if not character then return nil, nil, nil end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = character:FindFirstChild("HumanoidRootPart")
+    local head = character:FindFirstChild("Head")
+
+    if not head then
+        head = character:FindFirstChild("UpperTorso")
+            or character:FindFirstChild("Torso")
+            or root
+    end
+
+    return humanoid, root, head
+end
+
 --==================================================
--- CONFIGURAÇÃO PERSISTENTE
+-- CONFIG PERSISTENTE
 --==================================================
 
 local function SaveConfig()
@@ -53,10 +85,7 @@ local function SaveConfig()
     end
 
     local success, err = pcall(function()
-        writefile(
-            CONFIG_FILE,
-            HttpService:JSONEncode(Settings)
-        )
+        writefile(CONFIG_FILE, HttpService:JSONEncode(Settings))
     end)
 
     return success, err
@@ -69,13 +98,10 @@ local function LoadConfig()
 
     local success, result = pcall(function()
         if not isfile(CONFIG_FILE) then
-            return false
+            return false, "Arquivo não encontrado"
         end
 
-        local data = HttpService:JSONDecode(
-            readfile(CONFIG_FILE)
-        )
-
+        local data = HttpService:JSONDecode(readfile(CONFIG_FILE))
         assert(type(data) == "table")
 
         for key, default in pairs(Defaults) do
@@ -125,26 +151,16 @@ local Window = WindUI:CreateWindow({
     Theme = "Dark",
     SideBarWidth = 180,
     HasOutline = false,
-    Accent = "Green"
+    Accent = "Green",
 })
 
-local Main = Window:Tab({
-    Title = "Principal",
-    Icon = "home"
-})
-
-local Visual = Window:Tab({
-    Title = "Visual",
-    Icon = "eye"
-})
-
-local Config = Window:Tab({
-    Title = "Configurações",
-    Icon = "settings"
-})
+local CombatTab = Window:Tab({ Title = "Aimbot", Icon = "crosshair" })
+local VisualTab = Window:Tab({ Title = "Visual", Icon = "eye" })
+local MiscTab = Window:Tab({ Title = "Misc", Icon = "wrench" })
+local ConfigTab = Window:Tab({ Title = "Config", Icon = "settings" })
 
 --==================================================
--- NOTIFICAÇÕES
+-- NOTIFY
 --==================================================
 
 local function Notify(message)
@@ -152,19 +168,19 @@ local function Notify(message)
         WindUI:Notify({
             Title = "Lzzin Hub",
             Content = message,
-            Duration = 3
+            Duration = 3,
         })
     end)
 end
 
 --==================================================
--- CÍRCULO FOV VISUAL
+-- FOV CIRCLE
 --==================================================
 
 local Circle
 
 pcall(function()
-    if Drawing then
+    if Drawing and Drawing.new then
         Circle = Drawing.new("Circle")
         Circle.Color = Color3.fromRGB(0, 255, 100)
         Circle.Thickness = 2
@@ -174,220 +190,606 @@ pcall(function()
     end
 end)
 
-Connect(RunService.RenderStepped, function()
-    if Destroyed or not Circle then
-        return
-    end
-
-    Camera = workspace.CurrentCamera
-
-    local viewport = Camera.ViewportSize
-
-    Circle.Position = Vector2.new(
-        viewport.X / 2,
-        viewport.Y / 2
-    )
-
-    Circle.Radius = Settings.FOV
-    Circle.Visible = Settings.ShowFOV
-end)
-
 --==================================================
--- INFORMAÇÕES DO JOGADOR LOCAL
+-- ESP
 --==================================================
 
-local function GetPlayerInfo()
-    local character = LocalPlayer.Character
-    local humanoid = character
-        and character:FindFirstChildOfClass("Humanoid")
-
-    if not humanoid then
-        return "Personagem não carregado"
+local function CreateESP(player, char, head)
+    local existing = ESPInstances[player]
+    if existing then
+        for _, inst in pairs(existing) do
+            if typeof(inst) == "Instance" then
+                pcall(function() inst:Destroy() end)
+            end
+        end
     end
 
-    return string.format(
-        "Vida: %d / %d",
-        math.floor(humanoid.Health),
-        math.floor(humanoid.MaxHealth)
-    )
+    local data = { char = char }
+
+    if Settings.ShowBox then
+        local highlight = Instance.new("Highlight")
+        highlight.Adornee = char
+        highlight.FillColor = Color3.fromRGB(0, 255, 100)
+        highlight.FillTransparency = 0.75
+        highlight.OutlineColor = Color3.fromRGB(0, 255, 100)
+        highlight.OutlineTransparency = 0
+        highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+        highlight.Parent = char
+        data.highlight = highlight
+    end
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Adornee = head
+    billboard.Size = UDim2.new(0, 140, 0, 64)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.LightInfluence = 0
+    billboard.MaxDistance = 1000
+    billboard.Parent = head
+    data.billboard = billboard
+
+    if Settings.ShowNames then
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Size = UDim2.new(1, 0, 0, 18)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.TextColor3 = Color3.fromRGB(0, 255, 100)
+        nameLabel.TextStrokeTransparency = 0.4
+        nameLabel.Font = Enum.Font.GothamBold
+        nameLabel.TextSize = 13
+        nameLabel.Text = player.DisplayName
+        nameLabel.Parent = billboard
+        data.nameLabel = nameLabel
+    end
+
+    if Settings.ShowHealth then
+        local healthBg = Instance.new("Frame")
+        healthBg.Size = UDim2.new(1, 0, 0, 6)
+        healthBg.Position = UDim2.new(0, 0, 0, 20)
+        healthBg.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        healthBg.BorderSizePixel = 0
+        healthBg.Parent = billboard
+
+        local healthFill = Instance.new("Frame")
+        healthFill.Size = UDim2.new(1, 0, 1, 0)
+        healthFill.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+        healthFill.BorderSizePixel = 0
+        healthFill.Parent = healthBg
+
+        local healthText = Instance.new("TextLabel")
+        healthText.Size = UDim2.new(1, 0, 0, 14)
+        healthText.Position = UDim2.new(0, 0, 0, 28)
+        healthText.BackgroundTransparency = 1
+        healthText.TextColor3 = Color3.fromRGB(255, 255, 255)
+        healthText.TextStrokeTransparency = 0.4
+        healthText.Font = Enum.Font.Gotham
+        healthText.TextSize = 11
+        healthText.Text = ""
+        healthText.Parent = billboard
+
+        data.healthFill = healthFill
+        data.healthText = healthText
+    end
+
+    if Settings.ShowDistance then
+        local distText = Instance.new("TextLabel")
+        distText.Size = UDim2.new(1, 0, 0, 14)
+        distText.Position = UDim2.new(0, 0, 0, 44)
+        distText.BackgroundTransparency = 1
+        distText.TextColor3 = Color3.fromRGB(200, 200, 200)
+        distText.TextStrokeTransparency = 0.4
+        distText.Font = Enum.Font.Gotham
+        distText.TextSize = 11
+        distText.Text = ""
+        distText.Parent = billboard
+        data.distText = distText
+    end
+
+    ESPInstances[player] = data
+    return data
+end
+
+local function RemoveESP(player)
+    local data = ESPInstances[player]
+    if not data then return end
+
+    for key, inst in pairs(data) do
+        if key ~= "char" and typeof(inst) == "Instance" then
+            pcall(function() inst:Destroy() end)
+        end
+    end
+
+    ESPInstances[player] = nil
+end
+
+local function ClearAllESP()
+    for player, _ in pairs(ESPInstances) do
+        RemoveESP(player)
+    end
+end
+
+local function UpdateESP()
+    if not Camera then return end
+
+    local camPos = Camera.CFrame.Position
+    local localChar = LocalPlayer.Character
+
+    -- Limpa instâncias inválidas (player saiu, char mudou, morreu)
+    for player, data in pairs(ESPInstances) do
+        if not player.Parent
+            or not player.Character
+            or player.Character ~= data.char
+            or not data.char.Parent
+        then
+            RemoveESP(player)
+        end
+    end
+
+    -- Cria/atualiza ESP
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local char = player.Character
+            local humanoid, root, head = GetCharacterParts(char)
+
+            local show = humanoid ~= nil
+                and humanoid.Health > 0
+                and head ~= nil
+
+            if show and Settings.TeamCheck
+                and player.Team and LocalPlayer.Team
+                and player.Team == LocalPlayer.Team
+            then
+                show = false
+            end
+
+            if show then
+                local dist = (head.Position - camPos).Magnitude
+                if dist > Settings.ESPDistance then
+                    show = false
+                end
+            end
+
+            if show then
+                local data = ESPInstances[player]
+                if not data or data.char ~= char then
+                    data = CreateESP(player, char, head)
+                end
+
+                if data then
+                    local dist = (head.Position - camPos).Magnitude
+
+                    if data.healthFill and humanoid then
+                        local ratio = math.clamp(
+                            humanoid.Health / math.max(humanoid.MaxHealth, 1),
+                            0, 1
+                        )
+                        data.healthFill.Size = UDim2.new(ratio, 0, 1, 0)
+
+                        local r = math.floor(255 * (1 - ratio))
+                        local g = math.floor(255 * ratio)
+                        data.healthFill.BackgroundColor3 = Color3.fromRGB(r, g, 0)
+                    end
+
+                    if data.healthText and humanoid then
+                        data.healthText.Text = string.format(
+                            "%d / %d",
+                            math.floor(humanoid.Health),
+                            math.floor(humanoid.MaxHealth)
+                        )
+                    end
+
+                    if data.distText then
+                        data.distText.Text = string.format("%dm", math.floor(dist))
+                    end
+                end
+            else
+                RemoveESP(player)
+            end
+        end
+    end
 end
 
 --==================================================
--- ABA PRINCIPAL
+-- AIMBOT
 --==================================================
 
-Main:Section({
-    Title = "Lzzin Hub"
-})
+local function GetAimPart(char)
+    local part = char:FindFirstChild(Settings.AimPart)
+    if part then return part end
 
-Main:Paragraph({
-    Title = "Bem-vindo",
-    Desc = "Painel mobile de configurações e recursos visuais."
-})
-
-Main:Paragraph({
-    Title = "Status do personagem",
-    Desc = GetPlayerInfo()
-})
-
-Main:Button({
-    Title = "Atualizar informações",
-    Callback = function()
-        Notify(GetPlayerInfo())
+    if Settings.AimPart == "Torso" then
+        part = char:FindFirstChild("UpperTorso")
+        if part then return part end
     end
-})
 
---==================================================
--- ABA VISUAL
---==================================================
+    return char:FindFirstChild("Head")
+        or char:FindFirstChild("HumanoidRootPart")
+end
 
-Visual:Section({
-    Title = "FOV Visual"
-})
+local function HasLineOfSight(fromPos, targetPart, localChar)
+    local dir = (targetPart.Position - fromPos)
+    local params = RaycastParams.new()
+    params.FilterDescendantsInstances = { localChar, targetPart.Parent }
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.IgnoreWater = true
 
-Visual:Toggle({
-    Title = "Mostrar círculo",
-    Value = Settings.ShowFOV,
-    Callback = function(value)
-        Settings.ShowFOV = value
+    local result = workspace:Raycast(fromPos, dir, params)
+    return result == nil
+end
+
+local function GetBestTarget()
+    if not Camera then return nil end
+
+    local viewport = Camera.ViewportSize
+    local center = Vector2.new(viewport.X / 2, viewport.Y / 2)
+    local camPos = Camera.CFrame.Position
+    local localChar = LocalPlayer.Character
+
+    local bestTarget, bestScore = nil, Settings.FOV
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local char = player.Character
+            local humanoid, root, _ = GetCharacterParts(char)
+
+            if humanoid and humanoid.Health > 0 then
+                local skip = false
+
+                if Settings.TeamCheck
+                    and player.Team and LocalPlayer.Team
+                    and player.Team == LocalPlayer.Team
+                then
+                    skip = true
+                end
+
+                if not skip then
+                    local aimPart = GetAimPart(char)
+
+                    if aimPart then
+                        local dist3D = (aimPart.Position - camPos).Magnitude
+
+                        if dist3D <= Settings.MaxAimbotDistance then
+                            local screenPos, onScreen =
+                                Camera:WorldToViewportPoint(aimPart.Position)
+
+                            if onScreen then
+                                local screenDist = (
+                                    Vector2.new(screenPos.X, screenPos.Y) - center
+                                ).Magnitude
+
+                                if screenDist < bestScore then
+                                    if not Settings.VisibleCheck
+                                        or HasLineOfSight(camPos, aimPart, localChar)
+                                    then
+                                        bestScore = screenDist
+                                        bestTarget = aimPart
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
     end
+
+    return bestTarget
+end
+
+local function AimbotTick()
+    if Destroyed or not Settings.Aimbot then return end
+
+    Camera = workspace.CurrentCamera
+    if not Camera then return end
+
+    local localChar = LocalPlayer.Character
+    if not localChar then return end
+
+    local localHumanoid = localChar:FindFirstChildOfClass("Humanoid")
+    if not localHumanoid or localHumanoid.Health <= 0 then return end
+
+    local target = GetBestTarget()
+    if not target then return end
+
+    local camPos = Camera.CFrame.Position
+    local dir = (target.Position - camPos).Unit
+    local targetCF = CFrame.lookAt(camPos, camPos + dir)
+
+    local alpha = 1 / math.max(Settings.Smoothness, 1)
+    Camera.CFrame = Camera.CFrame:Lerp(targetCF, alpha)
+end
+
+local function StartAimbotBind()
+    if BindActive then return end
+    BindActive = true
+
+    pcall(function()
+        RunService:BindToRenderStep(
+            "LzzinAimbot",
+            Enum.RenderPriority.Camera.Value + 1,
+            AimbotTick
+        )
+    end)
+end
+
+local function StopAimbotBind()
+    if not BindActive then return end
+    BindActive = false
+
+    pcall(function()
+        RunService:UnbindFromRenderStep("LzzinAimbot")
+    end)
+end
+
+StartAimbotBind()
+
+--==================================================
+-- INFINITE JUMP
+--==================================================
+
+local InfiniteJumpConnection
+
+local function StartInfiniteJump()
+    if InfiniteJumpConnection then return end
+
+    InfiniteJumpConnection = UserInputService.JumpRequest:Connect(function()
+        if Destroyed or not Settings.InfiniteJump then return end
+
+        local char = LocalPlayer.Character
+        local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return end
+
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end)
+
+    table.insert(Connections, InfiniteJumpConnection)
+end
+
+local function StopInfiniteJump()
+    if InfiniteJumpConnection then
+        pcall(function() InfiniteJumpConnection:Disconnect() end)
+        InfiniteJumpConnection = nil
+    end
+end
+
+--==================================================
+-- RENDER LOOP (VISUAL)
+--==================================================
+
+Connect(RunService.RenderStepped, function()
+    if Destroyed then return end
+
+    Camera = workspace.CurrentCamera
+    if not Camera then return end
+
+    if Circle then
+        local viewport = Camera.ViewportSize
+        Circle.Position = Vector2.new(viewport.X / 2, viewport.Y / 2)
+        Circle.Radius = Settings.FOV
+        Circle.Visible = Settings.ShowFOV
+    end
+
+    if Settings.ESP then
+        UpdateESP()
+    elseif next(ESPInstances) then
+        ClearAllESP()
+    end
+end)
+
+--==================================================
+-- UI: AIMBOT TAB
+--==================================================
+
+CombatTab:Section({ Title = "Aimbot" })
+
+UIControls.Aimbot = CombatTab:Toggle({
+    Title = "Ativar aimbot",
+    Value = Settings.Aimbot,
+    Callback = function(value) Settings.Aimbot = value end,
 })
 
-Visual:Slider({
-    Title = "Tamanho do círculo",
+UIControls.FOV = CombatTab:Slider({
+    Title = "FOV do aimbot",
     Value = Settings.FOV,
     Min = 10,
-    Max = 400,
+    Max = 500,
     Rounding = 0,
+    Callback = function(value) Settings.FOV = value end,
+})
+
+UIControls.Smoothness = CombatTab:Slider({
+    Title = "Suavidade (1 = instantâneo)",
+    Value = Settings.Smoothness,
+    Min = 1,
+    Max = 30,
+    Rounding = 0,
+    Callback = function(value) Settings.Smoothness = value end,
+})
+
+CombatTab:Dropdown({
+    Title = "Parte de mira",
+    Values = { "Head", "HumanoidRootPart", "Torso" },
+    Value = Settings.AimPart,
+    Callback = function(value) Settings.AimPart = value end,
+})
+
+UIControls.TeamCheck = CombatTab:Toggle({
+    Title = "Ignorar time",
+    Value = Settings.TeamCheck,
+    Callback = function(value) Settings.TeamCheck = value end,
+})
+
+UIControls.VisibleCheck = CombatTab:Toggle({
+    Title = "Checar linha de visão",
+    Value = Settings.VisibleCheck,
+    Callback = function(value) Settings.VisibleCheck = value end,
+})
+
+UIControls.MaxAimbotDistance = CombatTab:Slider({
+    Title = "Distância máxima",
+    Value = Settings.MaxAimbotDistance,
+    Min = 50,
+    Max = 2000,
+    Rounding = 0,
+    Callback = function(value) Settings.MaxAimbotDistance = value end,
+})
+
+--==================================================
+-- UI: VISUAL TAB
+--==================================================
+
+VisualTab:Section({ Title = "FOV Visual" })
+
+UIControls.ShowFOV = VisualTab:Toggle({
+    Title = "Mostrar círculo FOV",
+    Value = Settings.ShowFOV,
+    Callback = function(value) Settings.ShowFOV = value end,
+})
+
+VisualTab:Section({ Title = "ESP" })
+
+UIControls.ESP = VisualTab:Toggle({
+    Title = "Ativar ESP",
+    Value = Settings.ESP,
+    Callback = function(value) Settings.ESP = value end,
+})
+
+UIControls.ESPDistance = VisualTab:Slider({
+    Title = "Distância máxima do ESP",
+    Value = Settings.ESPDistance,
+    Min = 50,
+    Max = 2000,
+    Rounding = 0,
+    Callback = function(value) Settings.ESPDistance = value end,
+})
+
+UIControls.ShowNames = VisualTab:Toggle({
+    Title = "Mostrar nomes",
+    Value = Settings.ShowNames,
+    Callback = function(value) Settings.ShowNames = value end,
+})
+
+UIControls.ShowHealth = VisualTab:Toggle({
+    Title = "Mostrar barra de vida",
+    Value = Settings.ShowHealth,
+    Callback = function(value) Settings.ShowHealth = value end,
+})
+
+UIControls.ShowDistance = VisualTab:Toggle({
+    Title = "Mostrar distância",
+    Value = Settings.ShowDistance,
+    Callback = function(value) Settings.ShowDistance = value end,
+})
+
+UIControls.ShowBox = VisualTab:Toggle({
+    Title = "Mostrar caixa (Highlight)",
+    Value = Settings.ShowBox,
+    Callback = function(value) Settings.ShowBox = value end,
+})
+
+--==================================================
+-- UI: MISC TAB
+--==================================================
+
+MiscTab:Section({ Title = "Infinite Jump" })
+
+UIControls.InfiniteJump = MiscTab:Toggle({
+    Title = "Infinite Jump",
+    Value = Settings.InfiniteJump,
     Callback = function(value)
-        Settings.FOV = value
-    end
+        Settings.InfiniteJump = value
+        if value then
+            StartInfiniteJump()
+        else
+            StopInfiniteJump()
+        end
+    end,
 })
 
-Visual:Section({
-    Title = "Informações"
-})
-
-Visual:Paragraph({
-    Title = "Informações do painel",
-    Desc = "O círculo é apenas visual. Não altera a mira nem seleciona jogadores."
-})
+if Settings.InfiniteJump then
+    StartInfiniteJump()
+end
 
 --==================================================
--- ABA CONFIGURAÇÕES
+-- UI: CONFIG TAB
 --==================================================
 
-Config:Section({
-    Title = "Gerenciamento"
-})
+ConfigTab:Section({ Title = "Gerenciamento" })
 
-Config:Button({
+ConfigTab:Button({
     Title = "Salvar configurações",
     Callback = function()
         local ok, err = SaveConfig()
-
         if ok then
-            Notify("Configurações salvas!")
+            Notify("Configurações salvas.")
         else
-            warn(err)
-            Notify("Falha ao salvar configurações.")
+            warn("Lzzin Hub: " .. tostring(err))
+            Notify("Falha ao salvar.")
         end
-    end
+    end,
 })
 
-Config:Button({
+ConfigTab:Button({
     Title = "Carregar configurações",
     Callback = function()
         local ok, err = LoadConfig()
-
         if ok then
-            Notify("Configurações carregadas. Reinicie o painel para atualizar os controles.")
+            Notify("Carregado. Reinicie o painel para refletir.")
         else
-            warn(err)
-            Notify("Não foi possível carregar.")
+            warn("Lzzin Hub: " .. tostring(err))
+            Notify("Falha ao carregar.")
         end
-    end
+    end,
 })
 
-Config:Button({
+ConfigTab:Button({
     Title = "Restaurar padrões",
     Callback = function()
         for key, value in pairs(Defaults) do
             Settings[key] = value
         end
-
-        Notify("Valores padrão restaurados.")
-    end
+        Notify("Padrões restaurados.")
+    end,
 })
 
 --==================================================
--- LIMPEZA COMPLETA
+-- CLEANUP
 --==================================================
 
 local function Cleanup()
-    if Destroyed then
-        return
-    end
-
+    if Destroyed then return end
     Destroyed = true
 
-    for _, connection in ipairs(Connections) do
-        pcall(function()
-            connection:Disconnect()
-        end)
-    end
+    StopAimbotBind()
+    StopInfiniteJump()
 
+    for _, connection in ipairs(Connections) do
+        pcall(function() connection:Disconnect() end)
+    end
     table.clear(Connections)
 
-    for _, highlight in pairs(Highlights) do
-        pcall(function()
-            highlight:Destroy()
-        end)
-    end
-
-    table.clear(Highlights)
-
-    for _, label in pairs(Labels) do
-        pcall(function()
-            label:Destroy()
-        end)
-    end
-
-    table.clear(Labels)
+    ClearAllESP()
+    table.clear(ESPInstances)
 
     if Circle then
-        pcall(function()
-            Circle:Remove()
-        end)
-
+        pcall(function() Circle:Remove() end)
         Circle = nil
     end
 
-    pcall(function()
-        Window:Destroy()
-    end)
-
-    pcall(function()
-        WindUI:Destroy()
-    end)
+    pcall(function() Window:Destroy() end)
+    pcall(function() WindUI:Destroy() end)
 end
 
-Config:Section({
-    Title = "Desativação"
-})
+ConfigTab:Section({ Title = "Desativação" })
 
-Config:Button({
+ConfigTab:Button({
     Title = "Desativar Lzzin Hub",
-    Callback = function()
-        Cleanup()
-    end
+    Callback = function() Cleanup() end,
 })
 
 --==================================================
--- FINALIZAÇÃO
+-- INIT
 --==================================================
 
 Window:SelectTab(1)
-
-Notify("Lzzin Hub carregado!")
+Notify("Lzzin Hub carregado.")
 print("Lzzin Hub iniciado com sucesso.")
